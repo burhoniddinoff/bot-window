@@ -1,0 +1,31 @@
+name: Publish a release
+
+# The ready-made program is too large for the main branch. It is pushed to the temporary branch "release-upload"
+# together with notes.md and version.txt, turned into a release here, and the branch is removed.
+on:
+  push:
+    branches: [release-upload]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the archive
+        run: |
+          sha256sum --check checksum.txt
+          python3 - <<'PY'
+          import glob, zipfile
+          name, = glob.glob("BotOynasi-*-win-x64.zip")
+          assert zipfile.ZipFile(name).testzip() is None
+          PY
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(cat version.txt)"
+          gh release create "v$version" BotOynasi-*-win-x64.zip --target main --latest --title "Bot oynasi $version" --notes-file notes.md
+          git push origin --delete release-upload
