@@ -1,0 +1,12 @@
+# Tayyor ilova papkasi (yig.py natijasi), kalit va shu kompyuterdagi ma'lumot kirmaydi
+/Bot oynasi/
+*.zip
+api.txt
+sozlama.json
+*.session
+*.session-journal
+*.db
+*.db-wal
+*.db-shm
+*.log
+__pycache__/

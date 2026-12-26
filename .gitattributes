@@ -1,0 +1,7 @@
+* text=auto eol=lf
+qobiq/O'QING.txt -text
+qobiq/webview2/*.txt -text
+*.png binary
+*.gif binary
+*.ico binary
+*.dll binary
