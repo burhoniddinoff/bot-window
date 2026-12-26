@@ -1,0 +1,81 @@
+﻿BOT OYNASI 2.8
+Botga yozgan odamlar ro'yxati, yozishmalar va statistika — kompyuter ilovasi.
+
+
+ISHGA TUSHIRISH
+  Avval «BIRINCHI MARTA» bo'limini o'qing.
+  «Bot oynasi.exe» ni ikki marta bosing. Python yoki boshqa dastur o'rnatish shart emas.
+  Kerak: Windows 10 yoki 11. Oyna ochilmasa — «Microsoft Edge WebView2 Runtime» yo'q
+  (Windows 11 da u doim bor; Windows 10 uchun Microsoft saytidan bepul o'rnatiladi).
+
+
+BIRINCHI MARTA
+  1. my.telegram.org saytiga telefon raqamingiz bilan kiring va «API development tools» bo'limida
+     ilova yarating. U yerdagi ikki qiymatni oddiy matn fayliga yozing:
+         api_id: 1234567
+         api_hash: 0123456789abcdef0123456789abcdef
+     Faylni «api.txt» deb nomlab, shu papkadagi «kod» papkasiga qo'ying. Uni hech kimga bermang.
+  2. Ilovani oching va bot tokenini kiriting (@BotFather → /mybots → bot → API Token).
+     Token saqlanmaydi; ilova botga alohida sessiya bo'lib ulanadi, botning o'zi o'zgarmaydi.
+  3. Ish stoliga yorliq: «Bot oynasi.exe» ustida o'ng tugma → «Yorliq yaratish».
+
+
+OYNA VA FON
+  - «X» bosilganda ilova yopilmaydi: soat yonidagi belgiga tushadi va yangi xabarlarni
+    yozib boradi. Qayta ochish — belgini yoki yorliqni bosing.
+  - Butunlay yopish: belgi ustida o'ng tugma → «Chiqish», yoki oynada ⋯ → «Ilovadan chiqish».
+  - Fonda qolish, Windows bilan birga ochilish, mavzu (yorug' / qorong'i) va
+    bildirishnomalar: ⋯ → «Sozlamalar».
+
+
+NIMALAR BOR
+  - Ism yonidagi son — siz hali ko'rmagan xabarlar. Ro'yxat tepasida: Hammasi, O'qilmagan,
+    jildlar, Arxiv. Ro'yxat tartibi qidiruv yonidagi belgidan tanlanadi.
+  - Suhbat ustida o'ng tugma: qadash, arxivlash, ovozsiz qilish, jildga qo'shish, izoh yozish.
+    Bir nechta suhbat: Ctrl bosib tanlang, keyin pastdagi «Amallar».
+  - Xabar ustida o'ng tugma: javob berish, tahrirlash, uzatish, nusxa olish, faylni saqlash, o'chirish.
+  - Uzatish: kimga ekani tanlanadi, keyin «Uzatish» bosiladi. «Ismini yashirish» — xabar kimdan
+    olingani ko'rinmaydi.
+  - Ovozli xabar: «Yuborish» yonidagi mikrofon tugmasi yoki Ctrl+D. To'xtatib, tinglab ko'rsa bo'ladi.
+  - «+» tugmasi (yozish maydoni yonida): so'rovnoma yoki viktorina, stiker (to'plam havolasi bir
+    marta qo'shiladi) va dumaloq video xabar: video fayldan yoki kameradan, 1 daqiqagacha.
+  - Kelgan ovozli xabarni tinglash: chizig'ini bosib istalgan joyiga o'tasiz, «1×» bosilsa 1,5 va
+    2 barobar tez aytadi.
+  - Yozishmadagi sana bosilsa taqvim ochiladi: kunni tanlasangiz, yozishma o'sha kunga o'tadi.
+  - Yozish maydonida va havola ustida ham o'ng tugma: nusxa olish, qo'yish, bezash, ochish.
+  - Suhbatdagi hamma rasm, fayl, ovoz va havolalar: suhbat tepasidagi rasm belgisi yoki Ctrl+G.
+  - «Javobsiz» bo'limi: odam yozgan-u, bot javob bermagan suhbatlar. «Kuzatuv» bo'limi: siz
+    sozlamalarda kiritgan so'zlar uchragan suhbatlar.
+  - Bir nechta xabar: Ctrl bosib tanlang, tepada «Uzatish», «Nusxa» va «O'chirish» chiqadi.
+  - Suhbatni faylga saqlash: suhbat tepasidagi ⋯ → «Faylga saqlash…». Qadash, jild, izoh va tayyor
+    javoblarning nusxasi: sozlamalardagi «Belgilar zaxirasi».
+  - Tahrirlash: bot yuborgan xabar istalgan vaqtda o'zgaradi (bo'sh maydonda ↑ — o'zingiz yozgan
+    oxirgi xabar). O'chirish: faqat oxirgi 48 soatda yuborilgani, odamning chatidan ham o'chadi.
+  - Tayyor javoblar: tez-tez yoziladigan gaplarni bir marta saqlab qo'yasiz, keyin xabar boshida
+    «/» yozib yoki chaqmoq tugmasidan tanlaysiz. {ism} o'rniga suhbatdoshning ismi tushadi.
+    Tanlangani maydonga qo'yiladi, yuborishni o'zingiz bosasiz.
+  - Rasm, video va fayl yuborish: yozish maydoni yonidagi qisqich tugmasi, Ctrl+V yoki faylni
+    oynaga sudrab tashlash. Avval ko'rib chiqiladi, «Yuborish» bosilgach ketadi (har biri 2 GB gacha).
+  - Qidiruv (Ctrl+K): ism, @username, ID, telefon, izoh yoki xabar matni. Topilgan xabar bosilsa,
+    yozishmaning aynan o'sha joyi ochiladi. Ctrl+F — ochiq turgan suhbat ichida qidirish.
+  - Klaviatura tugmalari Telegram'dagidek: Esc — orqaga, Alt+↓ / Alt+↑ — keyingi va oldingi suhbat,
+    Ctrl+↑ — javob berish, Ctrl+B / Ctrl+I — qalin va qiya yozuv. To'liq ro'yxat: F1.
+  - Rasm va videolar: bosilsa katta ochiladi; ← → — keyingisi, Esc — yopish.
+  - Statistika (tepadagi ustunchalar belgisi): yangi odamlar, xabarlar, qaysi soatda
+    yozishadi, eng ko'p yozganlar. Davr: 7 / 30 / 90 kun yoki hammasi.
+  - Bildirishnoma — har bot uchun alohida: o'chiq, faqat yangi odam yozganda yoki
+    har bir xabarda. Bosilsa o'sha yozishma ochiladi.
+  - ⋯ → «Ro'yxatni yuklash (Excel)»: hamma yozganlar Excel ochadigan faylda.
+
+
+MA'LUMOT QAYERDA
+  %USERPROFILE%\BotOyna papkasida (har kompyuterda alohida): yozishmalar, bot sessiyasi,
+  yuklangan fayllar, sozlamalar va jurnallar. Hech narsa internetga chiqmaydi.
+  Sessiya faylini (.session) boshqa kompyuterga ko'chirmang — u yerda token bilan
+  alohida kiring.
+
+
+MUHIM
+  Eski xabarlarni o'qish cheklovi ishlab turgan botning o'zi bilan umumiy. Shuning uchun
+  ilova ularni sekin o'qiydi (sekundiga 2 ta). Katta botda o'zi faqat oxirgi davrni
+  o'qiydi; undan eskisi — ro'yxat tepasidagi «Eskisini o'qish» tugmasi bilan.
