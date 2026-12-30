@@ -8,6 +8,7 @@ Ishga tushirish:  python ilova.py            (yoki «Bot oynasi.bat»)
   --qol            oyna yopilsa ham ishlab turadi
   --token-fayl F   F faylidagi bot tokeni bilan botni qo'shadi va chiqadi
   --ota PID        shu jarayon (ilova oynasi) tugasa, bu ham to'xtaydi
+  --yuklash PAPKA  fayllar shu papkaga yuklanadi (standart «Yuklanmalar\\Bot oynasi»)
 
 BOTOYNA_KALIT muhit o'zgaruvchisi berilsa (uni «Bot oynasi.exe» beradi), har so'rovda shu kalit
 talab qilinadi: «bo» cookie yoki X-Bot-Kalit sarlavhasi — brauzerdan ochib bo'lmaydi.
@@ -23,6 +24,8 @@ import logging
 import logging.handlers
 import os
 import re
+import secrets
+import shutil
 import socket
 import subprocess
 import sys
@@ -55,6 +58,9 @@ try:
 
     import baza as B  # noqa: E402
     import eksport as E  # noqa: E402
+    import profil as P  # noqa: E402
+    import tarix as TX  # noqa: E402
+    import yuklash as Y  # noqa: E402
     from baza import TokenKerak, Xato  # noqa: E402
     from tg import AloqaXato, Bot  # noqa: E402
 except ImportError as e:
@@ -66,7 +72,8 @@ log = logging.getLogger("botoyna")
 
 PORT = 8930
 QAYTA_BOSH, QAYTA_ENG = 5.0, 60.0     # ulanib bo'lmasa: qayta urinishlar orasi shuncha soniyadan boshlanib, shunchagacha uzayadi
-VERSIYA = "2.8.0"
+VERSIYA = "2.9.0"
+TARIX_TOKEN = "Tarix ochilgan. Yangi xabarlarni olish va yozish uchun bot tokenini kiriting."
 CHIQISH_KUT = 180          # shuncha soniya oyna so'rov yubormasa — ilova yopiladi
 TOKEN_RE = re.compile(r"(?<![\w:-])(\d{6,12}):([A-Za-z0-9_-]{30,})(?![\w-])")
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -78,7 +85,8 @@ STATIK = {"/": ("oyna.html", "text/html"), "/oyna.css": ("oyna.css", "text/css")
 ICHIDA = {"image/jpeg", "image/png", "image/gif", "image/webp", "audio/ogg", "audio/mpeg",
           "audio/mp4", "audio/x-m4a", "audio/aac", "audio/wav", "audio/x-wav", "audio/flac",
           "video/mp4", "video/webm", "video/quicktime"}
-OCHIQ_GET = {"/api/fayl", "/api/avatar", "/api/csv", "/api/eksport", "/api/zaxira", "/api/stiker_rasm"}   # <img>/<a> orqali ochiladi
+OCHIQ_GET = {"/api/fayl", "/api/avatar", "/api/csv", "/api/eksport", "/api/zaxira", "/api/stiker_rasm",
+             "/api/profil_rasm"}                                       # <img>/<a> orqali ochiladi
 ZAXIRA_HAJM = 16 * 1024 * 1024    # belgilar zaxirasi faylining eng katta hajmi
 ESKI_OYNA = ("<!doctype html><html lang=uz><meta charset=utf-8><title>Bot oynasi</title>"
              "<body style=\"font:16px/1.5 'Segoe UI',sans-serif;background:#0d1114;color:#e7ebef;"
@@ -145,6 +153,19 @@ def oyna_och(port):
     webbrowser.open(url)
 
 
+def _tarixdanmi(yol):
+    """Bu baza tarix faylidan ochilganmi va bot tokeni hali kiritilmaganmi."""
+    try:
+        c = B.och(yol)
+        try:
+            r = c.execute("SELECT v FROM meta WHERE k='tarixdan'").fetchone()
+            return bool(r and r[0] == "1")
+        finally:
+            c.close()
+    except Exception:
+        return False
+
+
 def _json(d, status=200):
     return web.Response(text=json.dumps(d, ensure_ascii=False, separators=(",", ":")),
                         status=status, content_type="application/json", charset="utf-8")
@@ -164,6 +185,12 @@ class Ilova:
         self.yangi = deque(maxlen=300)      # jonli kelgan kiruvchi xabarlar: ilova oynasi bildirishnoma uchun o'qiydi
         self.yangi_n = 0
         self.yangi_ev = asyncio.Event()
+        self.yuk_papka = None               # fayllar yuklanadigan papka (None — «Yuklanmalar\\Bot oynasi»)
+        self._yuk_n = 0
+        self.tarix = None                   # tarix faylini saqlash/ochish holati: {"ish", "hol", "foiz", "matn", …}
+        self.tarix_yol = None
+        self.tarix_vaz = None
+        self.tarix_fayl = {}                # ochish uchun qabul qilingan fayllar: kalit -> yo'l
 
     def xabar_keldi(self, d):
         self.yangi_n += 1
@@ -175,17 +202,128 @@ class Ilova:
     def bot_yarat(self, bid):
         b = Bot(self.data, bid, self.api)
         b.xabarchi = self.xabar_keldi
+        b.yuk_papka = self.yuk_papka
         return b
 
     def boshla(self):
-        if not self.api:
-            return
-        for f in sorted(os.listdir(self.data)):
-            m = re.fullmatch(r"(\d{6,12})\.session", f)
-            if m:
-                b = self.bot_yarat(int(m.group(1)))
-                self.botlar[b.id] = b
-                self.ulan_boshla(b)
+        shutil.rmtree(self._vaqtincha(), ignore_errors=True)       # oldingi safar qabul qilinib, ochilmay qolgan tarix fayllari
+        fayllar = sorted(os.listdir(self.data))
+        for f in fayllar:
+            m = re.fullmatch(r"(\d{6,12})\.(session|db)", f)
+            if not m:
+                continue
+            if m.group(2) == "session":
+                if self.api:
+                    b = self.bot_yarat(int(m.group(1)))
+                    self.botlar[b.id] = b
+                    self.ulan_boshla(b)
+            elif m.group(1) + ".session" not in fayllar and _tarixdanmi(os.path.join(self.data, f)):
+                self.tarixdan(self.bot_yarat(int(m.group(1))))      # tarixi fayldan ochilgan, tokeni hali kiritilmagan bot
+
+    def tarixdan(self, b):
+        """Yozishmalari ko'rinadi, lekin bot hali ulanmagan."""
+        b.holat, b.xato = "token", TARIX_TOKEN
+        self.botlar[b.id] = b
+
+    # --- tarix fayli
+    def _vaqtincha(self):
+        return os.path.join(self.data, "vaqtincha")
+
+    def tarix_ish(self, ish, **k):
+        if self.tarix is not None and self.tarix["hol"] == "ketyapti":
+            raise Xato("Hozir boshqa tarix fayli bilan ishlanyapti — tugasin.")
+        self.tarix = dict({"ish": ish, "hol": "ketyapti", "foiz": 0, "matn": ""}, **k)
+        return self.tarix
+
+    async def _tarix_yurit(self, hol, ish):
+        try:
+            hol.update(await ish, hol="tayyor", foiz=100)
+        except (TX.Bekor, asyncio.CancelledError):
+            hol.update(hol="bekor")
+        except Xato as e:
+            hol.update(hol="xato", xato=str(e))
+        except OSError as e:
+            log.exception("tarix fayli: xato")
+            hol.update(hol="xato", xato="Diskka yozib yoki o'qib bo'lmadi: %s" % (e.strerror or e))
+        except Exception as e:
+            log.exception("tarix fayli: xato")
+            hol.update(hol="xato", xato="Kutilmagan xato: %s" % (e or type(e).__name__))
+
+    def tarix_saqla(self, idlar, rasm, fayl):
+        """Tanlangan botlarning tarixini bitta faylga saqlaydi (fonda)."""
+        botlar = [b for i, b in sorted(self.botlar.items()) if i in idlar and b.baza is not None]
+        if not botlar:
+            raise Xato("Saqlanadigan bot tanlanmagan.")
+        papka = botlar[0]._yuk_joyi()
+        q = [(b.id, b.db_yol, b.men, self.data) for b in botlar]
+        TX.joy_tekshir(papka, sum(h["baza"] + h["rasm"] * rasm + h["fayl"] * fayl for h in map(TX.hisob, botlar)))
+        yol = Y.bosh_yol(papka, TX.fayl_nomi(q))
+        hol = self.tarix_ish("saqla", yol=yol, nom=os.path.basename(yol), papka=papka, botlar=[b.id for b in botlar])
+
+        async def ish():
+            hajm = await asyncio.to_thread(TX.saqla, yol, q, VERSIYA, rasm, fayl, hol)
+            log.info("tarix fayli saqlandi: %d ta bot, %d MB", len(q), hajm // 1048576)
+            self.tarix_yol = yol                        # «Papkada ko'rsatish» uchun: oynacha yopilgandan keyin ham bosiladi
+            return {"hajm": hajm}
+        self.tarix_vaz = asyncio.ensure_future(self._tarix_yurit(hol, ish()))
+
+    def tarix_och(self, kalit, idlar):
+        """Qabul qilingan fayldagi botlar tarixini qo'shadi: yo'q bot paydo bo'ladi (tokeni keyin kiritiladi), boriga qo'shiladi."""
+        yol = self.tarix_fayl.get(kalit)
+        if yol is None or not os.path.isfile(yol):
+            raise Xato("Fayl topilmadi — uni qaytadan tanlang.")
+        botlar = [b["id"] for b in TX.korish(yol)["botlar"] if b["id"] in idlar]
+        if not botlar:
+            raise Xato("Ochiladigan bot tanlanmagan.")
+        TX.joy_tekshir(self.data, os.path.getsize(yol) * 3)
+        hol = self.tarix_ish("och", botlar=botlar, matn="Fayl tekshirilyapti")
+
+        async def ish():
+            natija = []
+            try:
+                await asyncio.to_thread(TX.tekshir, yol, set(botlar), hol)
+                for n, bid in enumerate(botlar):
+                    b, yangi = self.botlar.get(bid), False
+                    for _ in range(600):                # ulanayotgan bo'lsa oraliqlarini belgilab bo'lsin
+                        if b is None or b.holat != "ulanmoqda":
+                            break
+                        await asyncio.sleep(0.1)
+                    if b is None:
+                        b, yangi = self.bot_yarat(bid), True
+                    if b.baza is None:
+                        b._baza_och()
+                    h = await TX.och(b, yol, hol, (30 + 70 * n / len(botlar), 30 + 70 * (n + 1) / len(botlar)))
+                    if yangi:
+                        b.baza.meta_yoz(tarixdan=1)
+                        b.baza.c.commit()
+                        self.tarixdan(b)
+                    natija.append(dict(h, yangi=yangi, username=(b.men or {}).get("username"), ism=(b.men or {}).get("ism"), token=b.holat == "token"))
+            finally:
+                self.tarix_tashla(kalit)
+            return {"natija": natija}
+        self.tarix_vaz = asyncio.ensure_future(self._tarix_yurit(hol, ish()))
+
+    def tarix_tashla(self, kalit):
+        yol = self.tarix_fayl.pop(kalit, None)
+        if yol:
+            try:
+                os.remove(yol)
+            except OSError:
+                pass
+
+    def yuk_joyi(self):
+        """Fayllar tushadigan papka (yo'li; hali ochilmagan bo'lishi mumkin)."""
+        return self.yuk_papka or os.path.join(Y.yuklanmalar(), Y.PAPKA_NOM)
+
+    def yuk_royxat(self):
+        """Hamma botlarning yuklanayotgan va yuklangan fayllari — bitta ro'yxatda, yangisi oldinda."""
+        r = [i for b in self.botlar.values() for i in b.yuk_royxat()]
+        return sorted(r, key=lambda i: (i["hol"] in ("tayyor", "xato"), -(i["vaqt"] or 0)))
+
+    def yuk_javob(self):
+        """Ro'yxat va uning tartib raqami: ikki javob oynaga teskari tartibda yetib borsa, eskisi yangisining o'rniga chiqib qolmasin."""
+        self._yuk_n = max(self._yuk_n + 1, int(time.time() * 1000))
+        return {"yuk": self.yuk_royxat(), "yuk_n": self._yuk_n}
 
     def ulan_boshla(self, b):
         """Botni fonda ulaydi. Oldingi urinish navbatini kutib turgan bo'lsa, u to'xtatiladi va hoziroq qayta uriniladi."""
@@ -255,6 +393,10 @@ class Ilova:
             return b
 
     async def yop(self):
+        if self.tarix_vaz is not None and not self.tarix_vaz.done():
+            self.tarix["bekor"] = True
+            self.tarix_vaz.cancel()
+            await asyncio.wait([self.tarix_vaz], timeout=5)
         for v in self.ulash.values():
             v.cancel()
         self.ulash.clear()
@@ -353,8 +495,9 @@ async def h_statik(req):
 async def h_holat(req):
     il = req.app["il"]
     return _json({"botlar": [b.qisqa() for b in il.botlar.values()], "api": bool(il.api),
-                  "versiya": VERSIYA, "qobiq": bool(il.kalit),
-                  "yuk": sum(b.yub_faol() for b in il.botlar.values())})        # ilova oynasi chiqishdan oldin so'raydi
+                  "versiya": VERSIYA, "qobiq": bool(il.kalit), "papka": il.yuk_joyi(),
+                  "yuk": sum(b.yub_faol() for b in il.botlar.values()),         # ilova oynasi chiqishdan oldin so'raydi
+                  "olish": sum(len(b._yk_vaz) for b in il.botlar.values())})
 
 
 async def h_kirish(req):
@@ -393,9 +536,10 @@ def _oyna_versiya():
 
 async def h_kut(req):
     b = _bot(req)
-    ozg = await b.kut(_son(req.query, "rev", 0))
+    ozg = await b.kut(_son(req.query, "rev", 0), max(1, min(_son(req.query, "vaqt", 25), 25)))
     d = b.tola()
     d["rev"], d["ozgargan"], d["v"] = b.rev, ozg, _oyna_versiya()
+    d.update(req.app["il"].yuk_javob())
     return _json(d)
 
 
@@ -419,7 +563,17 @@ async def h_xabarlar(req):
     if peer > 0 and d["suhbat"] is not None and peer not in b._aniq and b.holat == "tayyor":
         # ro'yxati bot bazasidan olingan odam ochildi: ism/rasm/kalitini fonda bir marta so'raymiz
         asyncio.ensure_future(b.odam_aniqla(peer))
-    return _json(d)
+    return _json(_keshli(b, d))
+
+
+def _keshli(b, d):
+    """Bot ulanmagan: shu kompyuterda bor rasm va fayllar belgilanadi (kesh: 1 — kichik ko'rinishi, 2 — o'zi) — oyna o'shalarni ko'rsatadi."""
+    if b.holat != "tayyor" and any(x.get("kind") for x in d["xabarlar"]):
+        bor = b.kesh_idlar()
+        for x in d["xabarlar"]:
+            if bor.get(x["id"]):
+                x["kesh"] = bor[x["id"]]
+    return d
 
 
 async def h_media(req):
@@ -428,7 +582,7 @@ async def h_media(req):
         raise ValueError("tur")
     if b.oq is None:
         return _json({"xabarlar": [], "yana": False, "sanoq": {}})
-    return _json(B.media(b.oq, int(q["peer"]), q["tur"], _son(q, "oldin"), max(1, min(_son(q, "limit", 45), 300))))
+    return _json(_keshli(b, B.media(b.oq, int(q["peer"]), q["tur"], _son(q, "oldin"), max(1, min(_son(q, "limit", 45), 300)))))
 
 
 async def h_yubor(req):
@@ -645,7 +799,7 @@ async def h_skan(req):
     """Eski xabarlarni o'qishni boshqarish: pauza / davom / yana / hammasi."""
     d = await req.json()
     b = _bot(req, d)
-    b.skan_amal(str(d.get("amal")))
+    b.skan_amal(str(d.get("amal")), None if d.get("soni") is None else _butun(d["soni"]))
     return _json({"skan": b.skan()})
 
 
@@ -670,10 +824,129 @@ async def h_avatar(req):
     b = _bot(req)
     yol = await b.avatar(int(req.query["peer"]))
     if not yol:
-        return web.Response(status=404, headers={"Cache-Control": "private, max-age=300"})
+        # bot ulanmagan bo'lsa «rasmi yo'q» javobi eslab qolinmaydi: ulangach darrov so'raladi
+        return web.Response(status=404, headers={"Cache-Control": "private, max-age=300" if b.holat == "tayyor" else "no-store"})
     return web.FileResponse(yol, headers={"Content-Type": "image/jpeg",
                                           "Content-Security-Policy": "default-src 'none'; sandbox",
                                           "Cache-Control": "private, max-age=604800"})
+
+
+async def h_yukla(req):
+    """Xabardagi faylni kompyuterga yuklab olish. {id} — navbatga qo'yadi; {id, amal} — bekor | qayta | och | papka | olib | tozala."""
+    d = await req.json()
+    il, b, amal = req.app["il"], _bot(req, d), d.get("amal")
+    if amal is None:
+        b.yukla(_butun(d["id"]))
+    elif amal == "tozala":
+        for x in il.botlar.values():
+            if x.baza is not None:
+                x.yuk_amal(0, "tozala")
+    elif amal == "joy":                 # fayllar tushadigan papkaning o'zi
+        Y.papkada(b._yuk_joyi())
+    else:
+        b.yuk_amal(_butun(d["id"]), str(amal))
+    return _json(il.yuk_javob())
+
+
+async def h_fayl_hol(req):
+    """Ochib ko'rish uchun olinayotgan faylning qanchasi keldi (katta rasm yoki video)."""
+    h = _bot(req)._fayl_hol.get(int(req.query["id"]))
+    return _json({"olindi": h["olindi"], "hajm": h["hajm"], "tez": int(h["tez"])} if h else {"olindi": None})
+
+
+async def h_profil(req):
+    """Profil oynasi: tg=1 — Telegram'dagi ma'lumot (o'zi haqida, rasmlari…), bo'lmasa bazadagi hisob."""
+    b, peer = _bot(req), int(req.query["peer"])
+    if req.query.get("tg") == "1":
+        return _json(await b.profil_tg(peer))
+    if b.oq is None:
+        raise Xato("Ma'lumot hali yo'q.")
+    d = await asyncio.to_thread(P.hisob, b.db_yol, peer)
+    if d is None:
+        raise Xato("Bu odam haqida ma'lumot yo'q.")
+    return _json(d)
+
+
+async def h_profil_rasm(req):
+    yol = await _bot(req).profil_rasm(int(req.query["peer"]), max(0, _son(req.query, "n", 0)))
+    if not yol:
+        return web.Response(status=404)
+    return web.FileResponse(yol, headers={"Content-Type": "image/jpeg", "Content-Security-Policy": "default-src 'none'; sandbox",
+                                          "Cache-Control": "private, max-age=604800"})
+
+
+async def h_tarix(req):
+    """Tarix fayli. GET — botlar va hozirgi ish holati. POST amal: saqla {botlar, rasm, fayl} | och {kalit, botlar} | bekor | papka | yop | tashla {kalit}."""
+    il = req.app["il"]
+    if req.method == "GET":
+        if req.query.get("hol") == "1":
+            return _json({"ish": il.tarix})
+        botlar = await asyncio.gather(*[_tarix_hisob(b) for _, b in sorted(il.botlar.items()) if b.oq is not None])
+        return _json({"ish": il.tarix, "botlar": botlar, "papka": il.yuk_joyi()})
+    d = await req.json()
+    amal = d.get("amal")
+    if amal in ("saqla", "och"):
+        if not isinstance(d.get("botlar"), list):
+            raise ValueError("botlar")
+        idlar = {_butun(x) for x in d["botlar"]}
+        if amal == "saqla":
+            il.tarix_saqla(idlar, bool(d.get("rasm", True)), bool(d.get("fayl")))
+        else:
+            il.tarix_och(str(d.get("kalit")), idlar)
+    elif amal == "bekor":
+        if il.tarix is not None and il.tarix["hol"] == "ketyapti" and il.tarix["ish"] == "saqla":
+            il.tarix["bekor"] = True
+    elif amal == "papka":
+        if il.tarix_yol is not None:
+            Y.papkada(il.tarix_yol)
+    elif amal == "yop":
+        if il.tarix is not None and il.tarix["hol"] != "ketyapti":
+            il.tarix = None
+    elif amal == "tashla":
+        il.tarix_tashla(str(d.get("kalit")))
+    else:
+        raise Xato("Noma'lum buyruq.")
+    return _json({"ish": il.tarix})
+
+
+async def _tarix_hisob(b):
+    return dict(TX.hisob(b), qoldi=sum(h - l + 1 for l, h in b.ish), foto=(b.men or {}).get("rasm"))
+
+
+async def h_tarix_yukla(req):
+    """Tanlangan tarix faylini qabul qiladi (bo'laklab diskka) va ichida nima borligini aytadi. Hali hech narsa qo'shilmaydi."""
+    il, hajm = req.app["il"], _son(req.query, "hajm", 0)
+    if hajm <= 0:
+        raise Xato("Fayl bo'sh.")
+    papka = il._vaqtincha()
+    os.makedirs(papka, exist_ok=True)
+    TX.joy_tekshir(papka, hajm)
+    kalit = secrets.token_hex(8)
+    yol, n, tayyor = os.path.join(papka, kalit + TX.KENG), 0, False
+    try:
+        with open(yol, "wb") as f:
+            async for qism in req.content.iter_chunked(1 << 20):
+                n += len(qism)
+                if n > hajm:
+                    break
+                await asyncio.to_thread(f.write, qism)
+        if n != hajm:
+            raise Xato("Fayl to'liq o'qilmadi.")
+        d = await asyncio.to_thread(TX.korish, yol)
+        for x in d["botlar"]:
+            b = il.botlar.get(x["id"])
+            x["bor"] = None if b is None or b.oq is None else B.statistika(b.oq)["xabar"]
+        tayyor = True
+    except (ConnectionError, ClientError):
+        raise Xato("Fayl to'liq o'qilmadi.") from None
+    finally:
+        if not tayyor:
+            try:
+                os.remove(yol)
+            except OSError:
+                pass
+    il.tarix_fayl[kalit] = yol
+    return _json(dict(d, kalit=kalit, hajm=hajm))
 
 
 async def h_kesh(req):
@@ -870,6 +1143,13 @@ def ilova_qur(il):
     app.router.add_get("/api/sana", h_sana)
     app.router.add_post("/api/skan", h_skan)
     app.router.add_get("/api/fayl", h_fayl)
+    app.router.add_get("/api/fayl_hol", h_fayl_hol)
+    app.router.add_post("/api/yukla", h_yukla)
+    app.router.add_get("/api/profil", h_profil)
+    app.router.add_get("/api/profil_rasm", h_profil_rasm)
+    app.router.add_get("/api/tarix", h_tarix)
+    app.router.add_post("/api/tarix", h_tarix)
+    app.router.add_post("/api/tarix_yukla", h_tarix_yukla)
     app.router.add_get("/api/avatar", h_avatar)
     app.router.add_get("/api/csv", h_csv)
     app.router.add_get("/api/eksport", h_eksport)
@@ -941,6 +1221,7 @@ def _ota_tirik(ota):
 
 async def asosiy(a):
     il = Ilova(a.data, a.qol, a.kalit)
+    il.yuk_papka = a.yuklash and os.path.abspath(a.yuklash)
 
     if a.token_fayl:
         try:
@@ -1011,6 +1292,7 @@ def main():
     ap.add_argument("--qol", action="store_true")
     ap.add_argument("--token-fayl")
     ap.add_argument("--ota", type=int)
+    ap.add_argument("--yuklash")
     a = ap.parse_args()
     a.data = os.path.abspath(a.data)
     a.kalit = os.environ.pop("BOTOYNA_KALIT", "").strip() or None

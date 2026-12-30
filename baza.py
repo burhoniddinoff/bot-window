@@ -7,8 +7,11 @@ o'z ulanishini oladi. peer: foydalanuvchi = +id, oddiy guruh = -id.
 import csv
 import io
 import json
+import logging
 import re
 import sqlite3
+import struct
+import threading
 import time
 from datetime import date, timedelta
 
@@ -63,7 +66,10 @@ _USTUN = {
                 ("javob_k", "INTEGER"),                      # shu id gacha «javob kerak emas» deyilgan (Javobsiz bo'limidan olingan)
                 ("kuzat", "INTEGER"),                        # kuzatuv so'zi uchragan eng yangi kiruvchi xabar id si
                 ("kuzat_k", "INTEGER")),                     # shu id gacha ko'rilgan (undan kattasi — «yangi»)
-    "users": (("toxtatgan", "INTEGER"),),                    # botni to'xtatgan (bloklagan) vaqti
+    "users": (("toxtatgan", "INTEGER"),                      # botni to'xtatgan (bloklagan) vaqti
+              ("bio", "TEXT"),                               # «o'zi haqida» (profil ochilganda Telegram'dan olinadi)
+              ("toliq", "TEXT"),                             # profilning qolgani: {"tugilgan", "kanal", "rasm"}
+              ("toliq_t", "INTEGER")),                       # ...qachon olingani
     "messages": (("ent", "TEXT"),                            # matn bezagi: [[tur, boshi, uzunligi, havola], …]
                  ("qol", "INTEGER")),                        # 1 — shu ilovadan qo'lda yozilgan (botning dasturi emas)
 }
@@ -281,6 +287,73 @@ ON CONFLICT(peer) DO UPDATE SET
 """
 
 
+# Yozuvlar avval -wal fayliga tushadi, shuncha bet (4 KB) yig'ilgach asosiy faylga ko'chiriladi. Ko'chirish diskni kutadi: disk band payt (video
+# yig'ilyapti, katta fayl ko'chyapti) bittasi 10–35 soniya oladi. SQLite odatida buni yozayotgan ulanishning o'zi qiladi va ilova shu payt qotib
+# turardi — shuning uchun alohida oqimda qilinadi (30.12.2026, bir xil band diskda: 12,7 s o'rniga 0,7 s).
+# QOIDA: ko'chirish faqat Yozuvchi._qara dan, ya'ni yozuvchi oqimdan, commit tugagach va jurnalda hali ko'chirilmagan bet bor paytda boshlanadi; bir vaqtda
+# bittadan ko'p emas. SQLite 3.51.3 gacha bo'lgan xato (sqlite.org/wal.html, 11-bo'lim; ilovada 3.50.4) hammasi ko'chirib bo'lingan jurnalda ko'chirish
+# boshlanib, ayni lahzada yozuvchi jurnalni boshidan boshlasagina bazani buzadi — bu qoida bilan bunday lahza bo'lmaydi. Boshqa joydan ko'chirma.
+WAL_BET = 4000                  # 16 MB
+WAL_BET_ENG = 50000             # ehtiyot chorasi: alohida oqim ishlamay qolsa ulanishning o'zi ko'chiradi (200 MB)
+QARA_ORA = 0.5                  # jurnal kattaligi shundan tez-tez qaralmaydi, s
+KOCHIR_ORA = 1.0                # ikki ko'chirish orasi, s: uzoq o'qiyotgan ulanish tufayli hammasi ko'chmagan bo'lsa ham ketma-ket urinilmaydi
+KOCHIR_KUT = 60                 # ko'chirish shundan uzoq cho'zilsa tez o'qish uni kutib o'tirmaydi, s
+
+
+def wal_hol(yol):
+    """-wal dagi betlar soni va ulardan asosiy faylga ko'chirilgani — SQLite o'zi yuritadigan -shm sarlavhasidan (sqlite.org/walformat.html)."""
+    with open(yol + "-shm", "rb", buffering=0) as f:        # faqat sarlavhasi: undan keyingi baytlarni SQLite qulflab turadi
+        d = f.read(100)
+    return struct.unpack_from("=I", d, 16)[0], struct.unpack_from("=I", d, 96)[0]
+
+
+def kochir(yol):
+    """-wal dagi yozuvlarni asosiy faylga ko'chiradi (o'z ulanishi bilan, yozuvchini to'smaydi). Qaytaradi: (band, betlar, ko'chirilgani)."""
+    c = sqlite3.connect(yol, timeout=0)
+    try:
+        return tuple(c.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone())
+    finally:
+        c.close()
+
+
+class Yozuvchi(sqlite3.Connection):
+    """Yozuvchi ulanish: commit'dan keyin jurnal kattalashganini tekshirib, ko'chirishni alohida oqimga topshiradi."""
+    yol = None                  # None — ko'chirish boshlanmaydi (baza ochilyapti yoki yopilyapti)
+    kochmoqda = 0.0             # ko'chirish boshlangan vaqt; 0 — hozir yo'q
+    _keyin = 0.0
+
+    def commit(self):
+        super().commit()
+        if self.yol and not self.kochmoqda:
+            self._qara()
+
+    def _qara(self):
+        h = time.monotonic()
+        if h < self._keyin or self.in_transaction:
+            return
+        self._keyin = h + QARA_ORA
+        try:
+            bet, kochgan = wal_hol(self.yol)
+        except (OSError, struct.error):
+            return
+        if bet < WAL_BET or bet == kochgan:     # ko'chirish payti yozilgani qolgan bo'lsa u ham ko'chadi: shundagina jurnal boshidan boshlanadi
+            return
+        self.kochmoqda = h
+        try:
+            threading.Thread(target=self._kochir, args=(self.yol,), name="kochirish", daemon=True).start()
+        except RuntimeError:                    # yangi oqim ochilmadi
+            self._keyin, self.kochmoqda = h + 30, 0.0
+
+    def _kochir(self, yol):
+        try:
+            kochir(yol)
+        except Exception as e:
+            logging.getLogger("botoyna").warning("baza yozuvlarini asosiy faylga ko'chirib bo'lmadi: %r", e)
+        finally:
+            self._keyin = time.monotonic() + KOCHIR_ORA
+            self.kochmoqda = 0.0
+
+
 def och(yol):
     c = sqlite3.connect(yol, timeout=20)
     c.row_factory = sqlite3.Row
@@ -309,17 +382,25 @@ class Baza:
 
     def __init__(self, yol):
         self.yol = yol
-        self.c = och(yol)
+        self.c = sqlite3.connect(yol, timeout=20, factory=Yozuvchi)
+        self.c.row_factory = sqlite3.Row
         self.c.execute("PRAGMA journal_mode=WAL")
         self.c.execute("PRAGMA synchronous=NORMAL")
+        self.c.execute("PRAGMA wal_autocheckpoint=%d" % WAL_BET_ENG)
         self.c.executescript(SXEMA)
         self.c.commit()
         _kengaytir(self.c)
         self.kuzat, self.kuzat_asl = kuzat_re(kuzat_sozlar(self.c))       # kuzatuv so'zlari: tayyor ifoda va so'zlarning asl yozilishi
         self.belgi_kut = {r[0] for r in self.c.execute("SELECT peer FROM belgi_kut")}    # zaxiradan tiklangan, suhbati hali yo'q belgilar
         self.fts = _fts_tayyorla(self.c)    # xabar matni bo'yicha qidiruv: 2 — to'liq, 1 — tahrirsiz, 0 — yo'q
+        self.c.yol = yol                    # endi jurnal kattalashsa ko'chirish alohida oqimda boshlanaveradi
+
+    def band(self):
+        """Yozuvlar hozir asosiy faylga ko'chirilyaptimi — ko'p yozadigan ishlar (tez o'qish, tarix faylini ochish) shu payt kutib turadi."""
+        return bool(self.c.kochmoqda) and time.monotonic() - self.c.kochmoqda < KOCHIR_KUT
 
     def yop(self):
+        self.c.yol = None
         try:
             self.c.commit()
             self.c.close()
@@ -354,9 +435,10 @@ class Baza:
             self.c.execute(_U_UPS, dict(u, q=q, updated=hozir))
 
     def guruh_yoz(self, rows):
+        """Tarix faylidan kelgan guruhning o'z vaqti («updated») saqlanadi: keyingi fayldagi yangiroq nomi shunga qarab olinadi."""
         hozir = int(time.time())
         for g in rows:
-            self.c.execute(_G_UPS, dict(g, q=_q(g["title"], g["id"]), updated=hozir))
+            self.c.execute(_G_UPS, dict(g, q=_q(g["title"], g["id"]), updated=g.get("updated") or hozir))
 
     def telefon_yoz(self, uid, telefon):
         self.c.execute(

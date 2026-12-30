@@ -69,6 +69,7 @@ const S = { botlar: [], api: true, versiya: '', bot: null, rev: 0, holat: null, 
   tahrir: null,                      // tahrirlanayotgan xabar: { bot, peer, x, t: hozirgi matni, e: bezagi, t0, e0, ketyapti }
   tayyor: null,                      // tayyor javoblar: [{ id, nom, matn, ent }]
   yub: [],                           // ketayotgan va yuborilmay qolgan rasm/fayllar
+  yuk: [], papka: '',                // kompyuterga yuklanayotgan va yuklangan fayllar (hamma botlarniki); ular tushadigan papka
   sahifa: null, davr: davr0 != null && DAVRLAR.some(([k]) => k === Number(davr0)) ? Number(davr0) : 30, statd: null, statXato: null, soz: null };
 let avlod = 0, royxatTok = 0, eskiYuk = false, royxatYuk = false, qidirT = null, holatSig = '';
 let statOldin = null, kutBekor = null;
@@ -155,9 +156,26 @@ const IKON = {
   joyla: ['M8.5 5.5H6V20h12V5.5h-2.5', 'M8.5 4h7v3.4h-7z'],
   bezak: ['M8 5h5a3.4 3.4 0 0 1 0 6.8H8z', 'M8 11.8h5.8a3.6 3.6 0 0 1 0 7.2H8z', 'M8 5v14'],
   ortga: ['M9 6.5L4.5 11 9 15.5', 'M4.5 11H14a4.5 4.5 0 0 1 0 9h-3'],
+  yangila: ['M18.9 12.6A7 7 0 1 1 17 7.1', 'M19.2 4.4v3.8h-3.8'],
   qayta: ['M15 6.5l4.5 4.5-4.5 4.5', 'M19.5 11H10a4.5 4.5 0 0 0 0 9h3'],
   havola: ['M10.4 13.6a3.8 3.8 0 0 0 5.4 0l3-3a3.8 3.8 0 0 0-5.4-5.4l-1 1', 'M13.6 10.4a3.8 3.8 0 0 0-5.4 0l-3 3a3.8 3.8 0 0 0 5.4 5.4l1-1'],
   hammasi: ['M4.5 8V4.5H8', 'M16 4.5h3.5V8', 'M19.5 16v3.5H16', 'M8 19.5H4.5V16', 'M8.5 12h7'],
+  jadval: ['M4.5 5h15v14h-15z', 'M4.5 9.7h15', 'M4.5 14.3h15', 'M10 5v14'],
+  odam: ['M8.3 8a3.7 3.7 0 1 0 7.4 0 3.7 3.7 0 0 0-7.4 0z', 'M4.8 19.8a7.2 7.2 0 0 1 14.4 0'],
+  odamlar: ['M5.6 8.4a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 0 0-6.4 0z', 'M2.8 19a6 6 0 0 1 12 0', 'M15 5.5a3.2 3.2 0 0 1 0 5.8', 'M17.2 14a6 6 0 0 1 4 5'],
+  tarix: ['M4.8 12a7.4 7.4 0 1 0 2.3-5.4', 'M4.4 4.4v3.8h3.8', 'M12 8v4.2l3 1.8'],
+  telefon: ['M6.2 4h3l1.5 4.2-2 1.4a11.4 11.4 0 0 0 5.7 5.7l1.4-2 4.2 1.5v3a1.9 1.9 0 0 1-2 1.9A15.3 15.3 0 0 1 4.3 6 1.9 1.9 0 0 1 6.2 4z'],
+  til: ['M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0z', 'M4.3 12h15.4', 'M12 4c2.3 2.2 3.4 4.9 3.4 8s-1.1 5.8-3.4 8c-2.3-2.2-3.4-4.9-3.4-8s1.1-5.8 3.4-8z'],
+  kanal: ['M4.5 10v4h3.2l8.3 4V6l-8.3 4z', 'M19 9.8a3.2 3.2 0 0 1 0 4.4'],
+  suhbat: ['M4.5 5.5h15v10.6h-8L7.3 19.6v-3.5H4.5z', 'M8.5 9.4h7', 'M8.5 12.4h4.5'],
+  malumot: ['M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0z', 'M12 11.2v5', 'M12 7.9h.01'],
+  yulduz: ['M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z'],
+  kukla: ['M4.5 12a7.5 7.5 0 1 0 15 0 7.5 7.5 0 0 0-15 0z', 'M9 14.2a3.7 3.7 0 0 0 6 0', 'M9.4 9.7h.01', 'M14.6 9.7h.01'],
+  raqam: ['M9.5 5L7.8 19', 'M16.2 5l-1.7 14', 'M5 9.5h14.5', 'M4.5 14.5H19'],
+  ism: ['M15.6 12a3.6 3.6 0 1 0-7.2 0 3.6 3.6 0 0 0 7.2 0z', 'M15.6 8.4v4.8a2.2 2.2 0 0 0 4.4 0V12a8 8 0 1 0-3.2 6.4'],
+  tort: ['M5 20v-6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V20z', 'M5 16c1.2 0 1.2 1 2.4 1s1.1-1 2.3-1 1.1 1 2.3 1 1.1-1 2.3-1 1.1 1 2.3 1 1.2-1 2.4-1', 'M12 11.5V8.4', 'M12 6.2c.8-.7.8-1.5 0-2.4-.8.9-.8 1.7 0 2.4z'],
+  kompyuter: ['M4 5h16v11H4z', 'M9 20h6', 'M12 16v4'],
+  qalqon: ['M12 3.8l6.8 2.4v5.3c0 4.2-2.8 7.2-6.8 8.7-4-1.5-6.8-4.5-6.8-8.7V6.2z', 'M9 12l2.2 2.2L15.2 10'],
   mikrofon: ['M12 3.8a2.7 2.7 0 0 0-2.7 2.7v5a2.7 2.7 0 0 0 5.4 0v-5A2.7 2.7 0 0 0 12 3.8z', 'M6.2 11.3a5.8 5.8 0 0 0 11.6 0', 'M12 17.1v3.4'],
 };
 function ikon(nom, o) {
@@ -192,8 +210,9 @@ const birKun = (a, b) => new Date(a * 1000).toDateString() === new Date(b * 1000
 function qisqaVaqt(t) {
   const d = new Date(t * 1000), n = new Date();
   if (d.toDateString() === n.toDateString()) return vaqt(t);
-  const k = new Date(n); k.setDate(n.getDate() - 1);
-  if (d.toDateString() === k.toDateString()) return 'kecha';
+  const k = Math.round((new Date(n).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  if (k === 1) return 'kecha';
+  if (k > 1 && k < 7) return ['yak', 'dush', 'sesh', 'chor', 'pay', 'juma', 'shan'][d.getDay()];
   return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + String(d.getFullYear()).slice(2);
 }
 const son = n => String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
@@ -207,8 +226,14 @@ function hajm(b) {
   if (!b) return '';
   if (b < 1024) return b + ' B';
   if (b < 1048576) return Math.round(b / 1024) + ' KB';
-  if (b < 1073741824) return (b / 1048576).toFixed(1) + ' MB';
-  return (b / 1073741824).toFixed(2) + ' GB';
+  if (b < 1073741824) return (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+  return (b / 1073741824).toFixed(2).replace('.', ',') + ' GB';
+}
+function hajmJuft(a, b) {
+  // «12,4 / 50,2 MB»: ikkalasi bitta birlikda
+  const [k, q, nom] = b >= 1073741824 ? [1073741824, 2, ' GB'] : b >= 1048576 ? [1048576, 1, ' MB'] : [1024, 0, ' KB'];
+  const f = n => (n / k).toFixed(q).replace('.', ',');
+  return f(Math.min(a, b)) + ' / ' + f(b) + nom;
 }
 const davom = s => { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + pad(s % 60); };
 function qolgan(s) {
@@ -235,7 +260,7 @@ function boshHarf(n) {
 }
 function avatar(r) {
   const a = h('div', { class: 'ava r' + (Math.abs(r.peer) % 7) }, boshHarf(ism(r)));
-  if (r.peer > 0 && r.photo_id && S.holat === 'tayyor') {
+  if (r.peer > 0 && r.photo_id) {                 // bot ulanmagan bo'lsa — shu kompyuterda bori (tarix fayli bilan kelgani)
     const img = h('img', { alt: '', loading: 'lazy', src: `/api/avatar?bot=${S.bot}&peer=${r.peer}&v=${r.photo_id}` });
     img.addEventListener('error', () => img.remove());
     a.append(img);
@@ -260,9 +285,12 @@ function parcha(x) {
 const kirgan = x => !x.out && x.kind !== 'service';           // suhbatdosh yozgan xabar
 const faolmi = () => document.visibilityState === 'visible' && document.hasFocus();
 let xabarchaT = null;
-function xabarBer(matn, ms) {
+function xabarBer(matn, ms, amallar) {
+  // amallar: [[yozuvi, ish], …] — xabarnomaning o'zidagi tugmalar (masalan, yuklangan faylni ochish)
   document.querySelectorAll('.xabarcha').forEach(e => e.remove());
-  const e = h('div', { class: 'xabarcha', role: 'alert' }, matn);
+  const r = (amallar || []).filter(Boolean);
+  const e = h('div', { class: 'xabarcha' + (r.length ? ' amalli' : ''), role: 'alert' }, r.length ? h('div', null, matn) : matn,
+    r.length ? h('div', { class: 'xbt' }, r.map(([t, fn]) => h('button', { type: 'button', onclick: () => { e.remove(); fn(); } }, t))) : null);
   document.body.append(e);
   xabarchaJoy();
   clearTimeout(xabarchaT);
@@ -319,11 +347,23 @@ function sora(sarlavha, matn, tugmalar) {
     // tugmalarining yozuvi uzun savol kengroq ochiladi: qizil tugma yolg'iz o'zi pastki qatorga tushib qolmaydi
     const enli = tugmalar.reduce((n, [t]) => n + t.length, 0) > 44;
     const parda = h('div', { class: 'parda', onclick: e => { if (e.target === parda) yop(null); } },
-      h('div', { class: 'oyna' + (enli ? ' enli' : ''), role: 'dialog', 'aria-label': sarlavha }, h('h3', null, sarlavha), matn ? h('div', { class: 'oynai' }, h('p', null, matn)) : null,
+      h('div', { class: 'oyna' + (enli ? ' enli' : ''), role: 'dialog', 'aria-label': sarlavha }, h('h3', null, sarlavha), matn ? h('div', { class: 'oynai' }, [].concat(matn).map(t => h('p', null, t))) : null,
         h('div', { class: 'oynat' }, tugmalar.map(([t, v, c]) =>
           h('button', { type: 'button', class: 'tugma ' + (c || ''), onclick: () => yop(v) }, t)))));
     parda._yop = () => yop(null);
     pardaOch(parda, parda.querySelector('.tugma.asosiy') || parda.querySelector('.tugma'));       // xavfli savolda — «Bekor qilish»
+  });
+}
+function soraTanlov(sarlavha, izoh, bandlar) {
+  // bir nechta yo'ldan bittasi tanlanadi: [[nomi, yonidagi izoh, qiymat], …] — bosilsa darrov boshlanadi. Bekor qilinsa null
+  return new Promise(res => {
+    const oldin = document.activeElement, yop = v => { pardaYop(parda); qaytaFokus(oldin); res(v); };
+    const parda = h('div', { class: 'parda', onclick: e => { if (e.target === parda) yop(null); } },
+      h('div', { class: 'oyna', role: 'dialog', 'aria-label': sarlavha }, h('h3', null, sarlavha), h('div', { class: 'oynai' }, h('p', null, izoh),
+        h('div', { class: 'tnv' }, bandlar.map(([nom, yon, q]) => h('button', { type: 'button', onclick: () => yop(q) }, h('b', null, nom), h('span', null, yon), ikon('ong', 16))))),
+      h('div', { class: 'oynat' }, h('button', { type: 'button', class: 'tugma', onclick: () => yop(null) }, 'Bekor qilish'))));
+    parda._yop = () => yop(null);
+    pardaOch(parda, parda.querySelector('.tnv button'));
   });
 }
 const qaytaFokus = e => { if (e && e !== document.body && e.isConnected) e.focus({ preventScroll: true }); };
@@ -369,7 +409,7 @@ async function boshla() {
   let r;
   try { r = await api('/api/holat'); } catch (e) { uzildi(true); setTimeout(boshla, 2500); return; }
   uzildi(false);
-  S.botlar = r.botlar; S.api = r.api; S.versiya = r.versiya || '';
+  S.botlar = r.botlar; S.api = r.api; S.versiya = r.versiya || ''; S.papka = r.papka || '';
   if (!S.botlar.length) { kirishChiz(); salom(); return; }
   let id = Number(localStorage.getItem('bot'));
   if (!S.botlar.some(b => b.id === id)) id = S.botlar[0].id;
@@ -383,7 +423,7 @@ function salom() {
 }
 function botTanla(id, tikla) {
   const b = S.botlar.find(x => x.id === id) || {};
-  mediaYop(); bkYop(); qorSaqla(); kmYop();
+  mediaYop(); bkYop(); qorSaqla(); kmYop(); profilYop();
   localStorage.setItem('bot', id);
   Object.assign(S, { bot: id, rev: 0, holat: b.holat || null, xato: b.xato || null, qayta: b.qayta || 0, men: b.men || null, skan: null, stat: null,
     q: '', qtur: 'odam', xq: [], xjami: 0, tartib: 'oxirgi', qator: [], jami: 0,
@@ -398,14 +438,17 @@ function botTanla(id, tikla) {
   const p = tikla ? Number(localStorage.getItem('peer:' + id)) : 0;
   if (p) suhbatOch(p);          // oxirgi ochilgan suhbat qayta ochiladi
 }
-function kirishChiz() {
+function kirishChiz(bot) {
+  // bot — tarixi fayldan ochilgan yoki sessiyasi tugagan bot: aynan uning tokeni so'raladi
   toxtat();
+  const bt = bot && (bot.id || bot.bot) ? { id: bot.id || bot.bot, nom: bot.username ? '@' + bot.username : bot.ism || 'Bot ' + (bot.id || bot.bot) } : null;
   const inp = h('input', { type: 'password', id: 'token', placeholder: '123456789:AAE…', autocomplete: 'off' });
   const xq = h('div', { class: 'xatoq' }, S.api ? '' : "api_id / api_hash topilmadi: ilova papkasiga api.txt qo'ying.");
   const btn = h('button', { type: 'button', class: 'tugma asosiy' }, 'Kirish');
   const kir = async () => {
     const t = inp.value.trim();
     if (!t || btn.disabled) { inp.focus(); return; }
+    if (bt && /^\d+:/.test(t) && !t.startsWith(bt.id + ':')) { xq.textContent = 'Bu boshqa botning tokeni. ' + bt.nom + ' tokeni ' + bt.id + ': bilan boshlanadi.'; inp.focus(); return; }
     btn.disabled = true; btn.textContent = 'Ulanmoqda…'; xq.textContent = '';
     try {
       const r = await api('/api/kirish', { token: t });
@@ -419,21 +462,24 @@ function kirishChiz() {
   const ild = $('#ilova');
   ild.className = 'kirish';
   document.title = 'Bot oynasi';
-  ild.replaceChildren(h('div', { class: 'kartochka' },
-    h('h1', null, 'Bot oynasi'),
-    h('p', { class: 'izoh' }, "Bot tokenini kiriting — botga yozgan odamlar ro'yxati va yozishmalar shu yerda ko'rinadi."),
+  ild.replaceChildren(h('div', { class: 'kartochka' }, h('img', { class: 'kbel', src: '/favicon.ico', alt: '' }),
+    h('h1', null, bt ? bt.nom : 'Bot oynasi'),
+    h('p', { class: 'izoh' }, bt ? "Shu botning tokenini kiriting. Yozishmalari joyida: ilova faqat yangi xabarlarni o'qiydi."
+      : "Bot tokenini kiriting — botga yozgan odamlar ro'yxati va yozishmalar shu yerda ko'rinadi."),
     h('label', { for: 'token' }, 'Bot tokeni'), inp, xq, btn,
     S.botlar.length ? h('button', { type: 'button', class: 'tugma', onclick: boshla }, 'Bekor qilish') : null,
     h('ul', { class: 'eslatma' },
       h('li', null, 'Tokenni @BotFather beradi: /mybots → botni tanlang → API Token.'),
       h('li', null, "Token saqlanmaydi; sessiya va yig'ilgan ma'lumot faqat shu kompyuterda turadi."),
-      h('li', null, "Ishlab turgan botga xalaqit bermaydi: ilova alohida sessiya bo'lib ulanadi."))));
+      h('li', null, "Ishlab turgan botga xalaqit bermaydi: ilova alohida sessiya bo'lib ulanadi.")),
+    bt ? null : h('div', { class: 'kirt' }, h('span', null, 'Yozishmalar boshqa kompyuterda yig\'ilganmi?'), h('button', { type: 'button', class: 'tugma', onclick: tarixOch }, ikon('tarix', 18), 'Tarix faylini ochish…'))));
   inp.focus();
 }
 
 // ---------------------------------------------------------------- asosiy oyna
 function qur() {
   const ild = $('#ilova');
+  yukYop();
   ild.className = '';
   ild.replaceChildren(
     h('aside', { class: 'yon' },
@@ -471,22 +517,27 @@ function sarlavhaChiz() {
 function boshChiz() {
   const e = $('#botbosh');
   if (!e) return;
-  const m = S.men || {};
-  const nom = m.ism || ('Bot ' + S.bot);
+  const m = S.men || {}, nom = m.ism || ('Bot ' + S.bot), sig = JSON.stringify([S.bot, m, S.holat === 'tayyor']);
   sarlavhaChiz();
-  const a = avatar({ peer: S.bot, first_name: nom, photo_id: m.rasm });        // botning o'z rasmi, bo'lmasa — ismining bosh harfi
+  if (e._sig === sig) return;                     // eski xabarlar o'qilayotganda holat har soniyada yangilanadi: bosilayotgan tugma almashib qolmasin
+  e._sig = sig;
+  const hl = halqa(), a = avatar({ peer: S.bot, first_name: nom, photo_id: m.rasm });        // botning o'z rasmi, bo'lmasa — ismining bosh harfi
   a.className = 'ava r3';
   e.replaceChildren(a,
     h('div', { class: 'botnom' }, h('b', { title: nom }, nom), h('span', null, m.username ? '@' + m.username : 'ID ' + S.bot)),
+    Object.assign(h('button', { class: 'ikon yukt', id: 'yukt', type: 'button', hidden: true, onclick: yukOch }, hl, ikon('yukla', 19)), { _hl: hl }),
     h('button', { class: 'ikon', type: 'button', title: 'Statistika', onclick: statOch }, ikon('stat', 20)),
     h('button', { class: 'ikon', type: 'button', title: 'Botlar va sozlamalar', 'aria-haspopup': 'menu', onclick: menyuOch }, ikon('yana', 20)));
+  yukTugma();
 }
 function menyuOch(ev) {
   kmenyu(ev.currentTarget, [
     ...S.botlar.map(b => { const m = b.men || {}; return { ik: 'bot', t: m.ism || 'Bot ' + b.id, kl: m.username ? '@' + m.username : null, belgi: b.id === S.bot, fn: () => { if (b.id !== S.bot) botTanla(b.id); } }; }),
-    { ik: 'qosh', t: "Bot qo'shish", fn: kirishChiz }, '-',
+    { ik: 'qosh', t: "Bot qo'shish", fn: () => kirishChiz() }, '-',
     { ik: 'stat', t: 'Statistika', fn: statOch },
-    { ik: 'yukla', t: "Ro'yxatni yuklash (Excel)", fn: royxatFayl },
+    { ik: 'jadval', t: "Ro'yxatni yuklash (Excel)", fn: royxatFayl },
+    { ik: 'tarix', t: 'Tarixni faylga saqlash…', fn: tarixSaqla },
+    { ik: 'jild', t: 'Tarix faylini ochish…', fn: tarixOch },
     { ik: 'sozlama', t: 'Sozlamalar', fn: sozlamaOch },
     { ik: 'klav', t: 'Klaviatura tugmalari', kl: 'F1', fn: tugmalarOch }, '-',
     { ik: 'chelak', t: 'Bu botni olib tashlash', xavfli: true, fn: botOlibTashla },
@@ -516,6 +567,7 @@ async function botOlibTashla() {
 }
 async function ilovaYop() {
   const yub = S.yub.some(x => x.holat !== 'xato') ? 'Hozir fayl yuborilyapti: chiqsangiz, yuborilmay qoladi. '
+    : S.yuk.some(yukKetadi) ? "Hozir fayl yuklanyapti: chiqsangiz, to'xtab qoladi. "
     : bandEdi ? "Yuborilmagan ovozli xabar yoki saqlanmagan tahrir bor: chiqsangiz, yo'qoladi. " : '';
   if (qobiq) {
     const v = await sora('Ilovadan chiqish', yub + "Ilova butunlay yopiladi va yangi xabarlarni yozib bormaydi. Fonda ishlab tursin desangiz, oynani shunchaki «X» bilan yoping.",
@@ -543,34 +595,30 @@ function holatChiz() {
   holatSig = sig;
   boshChiz();
   const ch = [];
+  let karta = null;
   if (S.holat === 'token') {
     ch.push(h('div', { class: 'ogoh' }, h('span', null, S.xato || 'Sessiya tugagan.'),
-      h('button', { type: 'button', class: 'tugma kichik', onclick: kirishChiz }, 'Token kiritish')));
+      h('button', { type: 'button', class: 'tugma kichik', onclick: () => kirishChiz(Object.assign({}, S.men, { id: S.bot })) }, 'Token kiritish')));
   } else if (S.holat === 'xato') {
     // internet yo'qligi kabi vaqtinchalik xatoda ilova o'zi qayta urinib turadi (tugma — kutmasdan hoziroq urinish)
     ch.push(h('div', { class: 'ogoh' }, h('span', null, (S.xato || "Ulanib bo'lmadi.") + (S.qayta ? " Ilova o'zi qayta urinib turadi." : '')),
       h('button', { type: 'button', class: 'tugma kichik', onclick: qaytaUlan }, S.qayta ? 'Hozir urinish' : 'Qayta ulanish')));
   } else if (S.holat !== 'tayyor') {
-    ch.push(h('div', { class: 'jarayon' }, "Telegram'ga ulanmoqda…"));
+    ch.push(h('div', { class: 'jarayon' }, halqa(), "Telegram'ga ulanmoqda…"));
+  } else if (sk && sk.hol !== 'tugadi' && (sk.hol !== 'oqilmoqda' || sk.qolgan_s > 5 || sk.tin || sk.kutish || sk.disk || skK && skK.isConnected)) {
+    karta = skK && skK.isConnected ? skK : (skK = skanKarta());
+    karta._qoy(sk);
+    ch.push(karta);
   } else if (sk && !sk.aloqa) {
-    ch.push(h('div', { class: 'jarayon' }, 'Aloqa uzildi — qayta ulanmoqda…'));
+    ch.push(h('div', { class: 'jarayon' }, halqa(), 'Aloqa uzildi — qayta ulanmoqda…'));
   } else if (sk && sk.hol === 'oqilmoqda') {
-    let t = "Eski xabarlar o'qilmoqda: yana " + son(sk.qoldi) + ' ta';
-    if (sk.tin) t = "Telegram cheklovi — o'qish " + qolgan(sk.tin) + 'dan keyin davom etadi';
-    else if (sk.kutish) t = 'Telegram ' + sk.kutish + " s kutishni so'radi";
-    else if (sk.qolgan_s > 20) t += ', taxminan ' + qolgan(sk.qolgan_s);
-    ch.push(h('div', { class: 'jarayon amal' }, h('span', null, t),
-      h('button', { type: 'button', class: 'tugma kichik', onclick: () => skanAmal('pauza') }, "To'xtatish")));
-  } else if (sk && sk.hol === 'pauza') {
-    ch.push(h('div', { class: 'jarayon amal' }, h('span', null, "Eski xabarlarni o'qish to'xtatilgan (" + son(sk.qoldi) + ' ta qoldi)'),
-      h('button', { type: 'button', class: 'tugma kichik', onclick: () => skanAmal('davom') }, 'Davom etish')));
-  } else if (sk && sk.hol === 'chegara') {
-    ch.push(h('div', { class: 'jarayon amal' }, h('span', null, 'Undan eski ' + son(sk.eski) + " ta xabar o'qilmagan"),
-      h('button', { type: 'button', class: 'tugma kichik', onclick: eskiOqi }, "Eskisini o'qish")));
+    ch.push(h('div', { class: 'jarayon' }, halqa(), 'Yangi xabarlar olinmoqda…'));        // bir necha soniyalik ish: karta lip etib o'chmasin
   }
-  if (sk && sk.gacha && !sk.tugadi && S.holat === 'tayyor') {
-    ch.push(h('div', { class: 'stat' }, toliqSana(sk.gacha) + " dan beri yozilganlar ko'rinadi"));
-  }
+  // uzoq o'qish tugadi: boshqa kompyuterda qaytadan o'qib o'tirmaslik uchun faylga saqlash taklif qilinadi
+  if (skOqildi === S.bot && sk && (sk.hol === 'tugadi' || sk.hol === 'chegara')) {
+    skOqildi = null;
+    xabarBer("Eski xabarlar o'qib bo'lindi. Boshqa kompyuterda qayta o'qimaslik uchun faylga saqlab qo'ying.", 9000, [['Faylga saqlash…', tarixSaqla]]);
+  } else if (karta && sk.hol === 'oqilmoqda' && sk.bosqich === 'eski') skOqildi = S.bot;
   if (st) {
     const qisman = st.yozishmali != null && st.yozishmali < st.kishi;
     ch.push(h('div', { class: 'stat' }, son(st.kishi) + ' kishi' + (st.guruh ? ' · ' + son(st.guruh) + ' guruh' : '') + ' · ' + son(st.xabar) + ' xabar'
@@ -579,9 +627,65 @@ function holatChiz() {
   uygunla(q, ch);
   yozChiz();
 }
-async function skanAmal(amal) {
+// Eski xabarlar o'qilayotganini ko'rsatadigan karta. Bir marta quriladi, yangi ma'lumot kelganda joyida yangilanadi (halqa aylanishi uzilmaydi);
+// server javoblari orasida ham soni har soniyada kamayib turadi — ishlayotgani ko'rinadi.
+let skK = null, skOqildi = null;
+function skanKarta() {
+  const hl = halqa(), fz = h('span'), nom = h('b'), q1 = h('span'), q2 = h('span'), ik = h('div', { class: 'skh' }, hl, fz);
+  const am = h('button', { type: 'button', class: 'ikon', onclick: () => (e._sk.hol === 'chegara' ? eskiOqi() : skanAmal(e._sk.hol === 'pauza' ? 'davom' : 'pauza')) });
+  const e = h('div', { class: 'sk', role: 'group', 'aria-label': "Eski xabarlarni o'qish" }, ik, h('button', { type: 'button', class: 'skm', title: 'Bu nima? Batafsil', onclick: skanIzoh }, nom, q1, q2), am);
+  const tik = () => {
+    const sk = e._sk, o = (performance.now() - e._t) / 1000, yur = e._yur, tz = sk.qoldi / Math.max(sk.qolgan_s, 1);
+    // taxmin serverdan ko'pi bilan bir bo'lak oldinga o'tadi
+    const q = yur ? Math.max(1, Math.round(sk.qoldi - Math.min(o * tz, Math.max(120, sk.jami * .004)))) : sk.qoldi, bor = Math.max(0, sk.jami - q), k = bor / Math.max(sk.jami, 1);
+    const yoz = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+    hl._qoy(k);
+    yoz(fz, sk.hol === 'chegara' ? '' : String(Math.floor(k * (sk.jami > 1e5 ? 1000 : 100)) / (sk.jami > 1e5 ? 10 : 1)).replace('.', ',') + '%');
+    yoz(q1, sk.hol === 'chegara' ? '' : son(bor) + ' / ' + son(sk.jami) + ' ta');
+    const kut = Math.max(sk.tin, sk.kutish) - o, qs = Math.max(1, Math.round(sk.qolgan_s - Math.min(o, sk.qolgan_s * .1 + 5)));
+    yoz(q2, !sk.aloqa ? "tiklansa o'zi davom etadi" : sk.disk ? "bo'shashi bilan o'zi davom etadi" : sk.hol === 'oqilmoqda' && (sk.tin || sk.kutish) ? qolgan(Math.max(1, Math.round(kut))) + "dan keyin o'zi davom etadi"
+      : yur ? qolgan(qs) + ' qoldi' + (sk.sana ? ' · hozir ' + kun(sk.sana) : '') : sk.gacha ? kun(sk.gacha) + (sk.hol === 'pauza' ? ' gacha yetdi' : " dan berisi o'qilgan") : '');
+  };
+  e._qoy = sk => {
+    const eski = e._sk;
+    e._sk = sk; e._t = performance.now();
+    e._yur = sk.hol === 'oqilmoqda' && sk.aloqa && !sk.tin && !sk.kutish && !sk.disk;
+    e.classList.toggle('yuradi', e._yur);
+    if (!eski || eski.hol !== sk.hol) {
+      const [ikn, yozuv, t] = { oqilmoqda: ['pauza', '', "To'xtatib turish"], pauza: ['ijro', '', "O'qishni davom ettirish"], chegara: ['', "O'qish…", "Eskirog'ini ham o'qish"] }[sk.hol];
+      const f = document.activeElement === am;
+      am.replaceChildren(...[ikn && ikon(ikn, 18), yozuv].filter(Boolean));
+      am.className = yozuv ? 'tugma kichik' : 'ikon' + (sk.hol === 'pauza' ? ' skd' : '');
+      am.title = t;
+      if (f) am.focus();
+      ik.querySelectorAll('.ik').forEach(x => x.remove());
+      if (sk.hol === 'chegara') ik.append(ikon('tarix', 20));
+      e.classList.toggle('past', sk.hol === 'chegara');         // bu holat uzoq turadi: joyni kam egallasin
+    }
+    am.hidden = sk.hol === 'oqilmoqda' && sk.bosqich === 'yangi';        // yopiq turgan davr doim o'qiladi: to'xtatib bo'lmaydi
+    nom.textContent = !sk.aloqa ? 'Aloqa uzildi' : sk.hol === 'pauza' ? "O'qish to'xtatib turilibdi" : sk.hol === 'chegara' ? son(sk.eski) + " ta eskirog'i o'qilmagan"
+      : sk.tin || sk.kutish ? "Telegram tanaffus so'radi" : sk.disk ? 'Disk band, kutilyapti' : sk.bosqich === 'yangi' ? 'Yangi xabarlar olinmoqda' : "Eski xabarlar o'qilmoqda";
+    tik();
+  };
+  const soat = setInterval(() => { if (!e.isConnected) clearInterval(soat); else if (e._yur || e._sk.tin || e._sk.kutish) tik(); }, 1000);
+  return e;
+}
+async function skanIzoh() {
+  const sk = S.skan;
+  if (!sk) return;
+  const tz = sk.hol === 'oqilmoqda' && sk.qolgan_s ? Math.round(sk.qoldi / sk.qolgan_s) : 0;
+  const v = await sora("Eski xabarlar nega o'qiladi?", [
+    "Telegram botlarga yozishmalarni tayyor ro'yxat qilib bermaydi. Shuning uchun ilova ularni yangisidan boshlab bir marta o'qib chiqadi va shu kompyuterga saqlaydi. Keyingi safar faqat yangilari olinadi.",
+    "O'qish fonda ketadi: shu paytda ham yozishmalarni ochib, javob yozavering. Ilova yopilsa, keyin to'xtagan joyidan davom etadi.",
+    sk.tez ? (tz ? 'Hozirgi tezligi: sekundiga taxminan ' + son(tz) + ' ta. ' : '') + "Botning o'zi ishlatadigan limitga tegilmaydi, shuning uchun u sekinlashmaydi."
+      : "Bu qismini Telegram sekin beradi va limiti botning o'zi bilan umumiy. Bot javob berishda kechikmasin deb sekundiga " + String(sk.tezlik).replace('.', ',') + " tadan ko'p o'qilmaydi.",
+    "Shu bot boshqa kompyuterda o'qilgan bo'lsa, kutish shart emas: u yerda «⋯» → «Tarixni faylga saqlash…» ni bosing, bu yerda esa o'sha faylni oching."],
+  [['Tarix faylini ochish…', 'och'], ['Tushunarli', null, 'asosiy']]);
+  if (v) tarixOch();
+}
+async function skanAmal(amal, soni) {
   try {
-    const r = await api('/api/skan', { bot: S.bot, amal });
+    const r = await api('/api/skan', { bot: S.bot, amal, soni });
     S.skan = r.skan;
     holatChiz();
   } catch (e) { xabarBer(e.message); }
@@ -589,20 +693,12 @@ async function skanAmal(amal) {
 async function eskiOqi() {
   const sk = S.skan;
   if (!sk) return;
-  const bir = Math.min(sk.eski, sk.yana);
-  const birS = Math.round(sk.eski_s * bir / Math.max(sk.eski, 1));
-  const tugma = [['Bekor qilish', null]];
-  let matn = 'Telegram botga eski xabarlarni juda sekin beradi va bu cheklov botning o\'zi bilan umumiy: tez o\'qilsa, ishlab turgan bot javob berishda kechikadi. '
-    + 'Shuning uchun ilova sekundiga ' + String(sk.tezlik).replace('.', ',') + " ta xabardan oshirmaydi va faqat oyna ochiq turganda o'qiydi. "
-    + "Istalgan payt to'xtatish mumkin.";
-  if (sk.eski > bir) {
-    tugma.push(['Hammasi — ' + qolgan(sk.eski_s), 'hammasi']);
-    tugma.push(['Yana ' + son(bir) + ' ta — ' + qolgan(birS), 'yana', 'asosiy']);
-  } else {
-    tugma.push(['Qolgan ' + son(bir) + ' ta — ' + qolgan(birS), 'hammasi', 'asosiy']);
-  }
-  const v = await sora("Eski xabarlarni o'qish", matn, tugma);
-  if (v) skanAmal(v);
+  const ta = n => qolgan(Math.max(1, Math.round(sk.eski_s * n / Math.max(sk.eski, 1))));
+  const v = await soraTanlov("Eski xabarlarni o'qish", (sk.gacha ? 'Hozir ' + kun(sk.gacha) + " dan beri yozilganlari o'qilgan. " : '')
+    + (sk.tez ? "O'qish fonda ketadi, botning ishiga xalaqit bermaydi va istalgan payt to'xtatiladi. Vaqti taxminiy: juda eski xabarlarni Telegram sekinroq beradi."
+      : "Bu qismini Telegram sekin beradi va limiti botning o'zi bilan umumiy: bot kechikmasin deb sekundiga " + String(sk.tezlik).replace('.', ',') + " tadan ko'p o'qilmaydi. Istalgan payt to'xtatsa bo'ladi."),
+  [...[20000, 100000, 500000].filter(n => n < sk.eski * .8).map(n => ['Yana ' + son(n) + ' ta', ta(n), n]), ['Hammasi: ' + son(sk.eski) + ' ta', ta(sk.eski), 'hammasi']]);
+  if (v) skanAmal(v === 'hammasi' ? v : 'yana', v === 'hammasi' ? undefined : v);
 }
 
 // ---------------------------------------------------------------- yangilanib turish
@@ -616,12 +712,13 @@ function toxtat() {
 async function aylan() {
   toxtat();
   const g = avlod, bekor = kutBekor = new AbortController();
-  let xatoSoni = 0;
+  let xatoSoni = 0, royxatKerak = false, royxatV = 0;
   while (g === avlod) {
     try {
       // uzilishdan keyin avval qisqa so'rov: «kut» ning javobi 25 soniyagacha kechikadi, ogohlantirish esa aloqa qaytishi bilan yo'qolishi kerak
       if (xatoSoni) { await api('/api/holat', undefined, bekor.signal); if (g !== avlod) return; uzildi(false); }
-      const r = await api(`/api/kut?bot=${S.bot}&rev=${S.rev}`, undefined, bekor.signal);
+      // boshqa botning fayli yuklanayotgan bo'lsa uning foizi ham yangilanib tursin
+      const r = await api(`/api/kut?bot=${S.bot}&rev=${S.rev}` + (S.yuk.some(i => i.bot !== S.bot && yukKetadi(i)) ? '&vaqt=1' : ''), undefined, bekor.signal);
       if (g !== avlod) return;
       xatoSoni = 0; uzildi(false);
       if (r.v) {
@@ -636,15 +733,22 @@ async function aylan() {
       if (JSON.stringify(S.bsoz) !== bsozEski) sozChiz();
       if (md && (md.jonli !== (S.holat === 'tayyor') || (yangi && (r.ozgargan == null || r.ozgargan.includes(md.peer))))) mediaYukla();
       const ketdi = yubOl(r.yub || []);            // ochiq suhbatga yuborilgan fayl yetib bordi
-      if (yangi) {
-        // fayl yuklanayotganda faqat foizi o'zgargan bo'lsa ro'yxat qayta so'ralmaydi
-        if (!S.yub.length || r.ozgargan == null || r.ozgargan.length) await royxatYukla(false);
+      yukOl(r);
+      const tez = S.yub.some(x => x.holat !== 'xato') || S.yuk.some(yukKetadi);
+      // fayl ketayotganda faqat foizi o'zgargan bo'lsa ro'yxat qayta so'ralmaydi; o'zgarish bo'lsa ham soniyada bir martadan ko'p emas
+      if (yangi && (!(S.yub.length || tez) || r.ozgargan == null || r.ozgargan.length)) royxatKerak = true;
+      if (royxatKerak && (!tez || Date.now() - royxatV > 1000)) {
+        royxatKerak = false; royxatV = Date.now();
+        await royxatYukla(false);
         if (g !== avlod) return;
+      }
+      if (yangi && pr && (r.ozgargan == null || r.ozgargan.includes(pr.d.peer))) profilYangila();
+      if (yangi) {
         if (ketdi && S.uzilgan) suhbatOch(S.peer, null, true);
         else if (S.peer != null && !S.uzilgan && (ketdi || r.ozgargan == null || r.ozgargan.includes(S.peer))) await xabarYangila(ketdi ? 'past' : undefined);
         if (S.sahifa === 'stat' && Date.now() - statVaqt > 30000) statYukla();
       }
-      await kut(S.yub.some(x => x.holat !== 'xato') ? 350 : yangi ? 1100 : 150);
+      await kut(tez ? 350 : yangi ? 1100 : 150);
     } catch (e) {
       if (g !== avlod) return;
       if (e.status === 404) { boshla(); return; }
@@ -716,10 +820,10 @@ async function xqYukla(qosh) {
 function xqatorQur(r) {
   const p = r.parcha || ['', '', ''];
   const oldi = p[0].length > 26 ? '…' + p[0].slice(-24) : p[0];
-  return h('button', { type: 'button', class: 'qator' + (r.peer === S.peer && r.id === S.nishon ? ' tanlangan' : ''), title: 'Shu xabarni yozishmada ochish', onclick: () => suhbatOch(r.peer, r.id, false, S.q) },
-    avatar(r),
+  return h('button', { type: 'button', class: 'qator' + (r.peer === S.peer && r.id === S.nishon ? ' tanlangan' : ''), title: 'Shu xabarni yozishmada ochish', onclick: e => { if (e.target.closest('.avaq')) profilOch(r); else suhbatOch(r.peer, r.id, false, S.q); } },
+    h('div', { class: 'avaq', title: 'Profili' }, avatar(r)),
     h('div', { class: 'qm' },
-      h('div', { class: 'q1' }, h('span', { class: 'qism' }, ism(r)), h('span', { class: 'qvaqt' }, r.date ? qisqaVaqt(r.date) : '')),
+      h('div', { class: 'q1' }, h('span', { class: 'qism' }, ism(r)), h('span', { class: 'qvaqt', title: r.date ? toliqSana(r.date) : '' }, r.date ? qisqaVaqt(r.date) : '')),
       h('div', { class: 'q2' }, r.out ? h('span', { class: 'kim' }, 'Bot:') : null,
         h('span', { class: 'parcha ikki' + (r.mdel ? ' och' : '') }, oldi, p[1] ? h('mark', null, p[1]) : null, p[2]))));
 }
@@ -788,16 +892,16 @@ function qatorQur(r) {
     : r.qadalgan && !S.q.trim() ? h('span', { class: 'qikon', title: 'Qadalgan' }, ikon('qada', 15)) : null;
   return h('button', { type: 'button', class: 'qator' + (r.peer === S.peer ? ' tanlangan' : '') + (tn ? ' belgilangan' : ''),
     'aria-pressed': S.tanlov ? String(tn) : null,
-    onclick: e => { if (S.tanlov || e.ctrlKey) tanlovAlmash(r); else suhbatOch(r.peer, kz ? r.kuzat : undefined, false, kz ? (S.bsoz || {}).kuzat : null); },
+    onclick: e => { if (S.tanlov || e.ctrlKey) tanlovAlmash(r); else if (e.target.closest('.avaq')) profilOch(r); else suhbatOch(r.peer, kz ? r.kuzat : undefined, false, kz ? (S.bsoz || {}).kuzat : null); },
     oncontextmenu: e => { e.preventDefault(); kmenyu(e, suhbatBandlar(tn ? tanlanganlar() : [r])); } },
-    h('div', { class: 'avaq' }, avatar(r), tn ? h('span', { class: 'avab' }, ikon('belgi', 13)) : null),
+    h('div', { class: 'avaq', title: S.tanlov ? null : 'Profili' }, avatar(r), tn ? h('span', { class: 'avab' }, ikon('belgi', 13)) : null),
     h('div', { class: 'qm' },
       h('div', { class: 'q1' }, h('span', { class: 'qism' }, ism(r)), r.is_bot ? h('span', { class: 'nishon' }, 'bot') : null,
         r.jim ? h('span', { class: 'qikon', title: 'Ovozsiz' }, ikon('jim', 14)) : null,
         r.toxtatgan ? h('span', { class: 'qikon', title: "Botni to'xtatgan (bloklagan)" }, ikon('taqiq', 13)) : null,
         r.jv ? h('span', { class: 'qikon jv', title: 'Bot javob bermagan' }, ikon('soat', 14)) : null,
         r.kz && !kz ? h('span', { class: 'qikon kz', title: "Kuzatuv so'zi uchragan xabar bor" }, ikon('koz', 14)) : null,
-        h('span', { class: 'qvaqt' }, kz && r.mdate ? qisqaVaqt(r.mdate) : r.last_date ? qisqaVaqt(r.last_date) : '')),
+        h('span', { class: 'qvaqt', title: (kz && r.mdate) || r.last_date ? toliqSana((kz && r.mdate) || r.last_date) : '' }, kz && r.mdate ? qisqaVaqt(r.mdate) : r.last_date ? qisqaVaqt(r.last_date) : '')),
       h('div', { class: 'q2' }, qr ? h('span', { class: 'kim qorl' }, 'Qoralama:') : r.out ? h('span', { class: 'kim' }, 'Bot:') : null,
         h('span', { class: 'parcha' + (qr ? '' : !r.n ? ' yoq' : r.mdel ? ' och' : '') },
           qr ? qr.t.trim().replace(/\s+/g, ' ').slice(0, 160) || 'javob' : r.n ? parcha(r) : "yozishmasi hali o'qilmagan"),
@@ -861,8 +965,9 @@ function suhbatBosh() {
   if (!s) return;
   dgTozala();
   s.className = 'suhbat bosh';
-  s.replaceChildren(h('div', { class: 'boshq' }, h('h2', null, 'Suhbatni tanlang'),
-    h('p', null, "Chapdagi ro'yxat — botga yozgan odamlar. Birini bossangiz, yozishma shu yerda ochiladi.")));
+  s.replaceChildren(h('div', { class: 'boshq' }, h('span', { class: 'bbel' }, ikon('suhbat', 30)), h('h2', null, 'Suhbatni tanlang'),
+    h('p', null, "Chapdagi ro'yxat — botga yozgan odamlar. Birini bossangiz, yozishma shu yerda ochiladi."),
+    h('p', { class: 'btug' }, h('kbd', null, 'Ctrl'), h('kbd', null, 'K'), h('span', null, 'qidirish'), h('kbd', null, 'F1'), h('span', null, 'hamma tugmalar'))));
 }
 async function suhbatOch(peer, atrof, oxiriga, soz) {
   // atrof — xabar ID si: qidiruvdan kelganda yozishma shu xabar atrofidan ochiladi; soz — o'sha xabarda belgilanadigan topilgan so'z;
@@ -1073,19 +1178,19 @@ function sboshChiz() {
   const sig = JSON.stringify(Object.assign({}, r, { oq: 0, korilgan: 0, belgi: 0, last_id: 0 })) + S.holat + jl.join('|');
   if (e._sig === sig) return;
   e._sig = sig;
-  const q1 = [], q2 = [];
+  const q1 = [], q2 = [];                 // q1 ko'rinib turadi, hammasi sichqoncha ustiga kelganda va profilda
   if (r.peer > 0) {
     if (r.username) q1.push('@' + r.username);
     q1.push('ID ' + r.peer);
-    if (r.phone) q1.push(r.phone);
-    if (r.lang) q1.push('til: ' + r.lang);
+    if (r.phone) q2.push(r.phone);
+    if (r.lang) q2.push('tili: ' + tilNom(r.lang));
   } else {
     q1.push('guruh');
     if (r.members) q1.push(son(r.members) + " a'zo");
   }
+  if (r.n) { q1.push(son(r.n) + ' ta xabar'); q2.push("o'zi yozgani " + son(r.n_in) + ' ta'); }
+  else if (r.n === 0 && r.last_date) q1.push('oxirgi faollik: ' + kun(r.last_date));
   if (r.first_date) q2.push('birinchi marta: ' + kun(r.first_date));
-  if (r.n) q2.push(son(r.n) + " ta xabar (o'zi yozgani " + son(r.n_in) + ' ta)');
-  else if (r.n === 0 && r.last_date) q2.push('oxirgi faollik: ' + kun(r.last_date));
   let havola = null;
   if (r.peer > 0 && !r.udel) {
     havola = r.username
@@ -1096,13 +1201,13 @@ function sboshChiz() {
   }
   uygunla(e, [
     h('button', { type: 'button', class: 'ikon orqaga', title: "Ro'yxatga qaytish", onclick: () => $('#ilova').classList.remove('ochiq') }, ikon('orqaga', 20)),
-    avatar(r),
+    h('button', { type: 'button', class: 'sbava', title: 'Profili (Ctrl+P)', onclick: () => profilOch(S.suhbat || r) }, avatar(r)),
     h('div', { class: 'sb1' },
-      h('div', { class: 'sbnom' }, h('b', { title: ism(r) }, ism(r)), r.jim ? h('span', { class: 'qikon', title: 'Ovozsiz' }, ikon('jim', 15)) : null,
+      h('div', { class: 'sbnom' }, h('button', { type: 'button', class: 'sbism', title: ism(r) + ' — profilini ochish', onclick: () => profilOch(S.suhbat || r) }, h('b', null, ism(r))), r.jim ? h('span', { class: 'qikon', title: 'Ovozsiz' }, ikon('jim', 15)) : null,
         r.is_bot ? h('span', { class: 'nishon' }, 'bot') : null, r.premium ? h('span', { class: 'nishon' }, 'premium') : null,
         r.toxtatgan ? h('span', { class: 'nishon xavf', title: "Botni to'xtatgan (bloklagan): " + toliqSana(r.toxtatgan) }, "botni to'xtatgan") : null,
         jl.map(n => h('span', { class: 'nishon jl', title: 'Jild' }, n))),
-      h('div', { class: 'sbq', title: q1.join(' · ') }, q1.join(' · ')), h('div', { class: 'sbq', title: q2.join(' · ') }, q2.join(' · ')),
+      h('div', { class: 'sbq', title: q1.concat(q2).join('\n') }, q1.join(' · ')),
       r.izoh ? h('button', { type: 'button', class: 'sbizoh', title: r.izoh + "\n\n(o'zgartirish uchun bosing)", onclick: () => izohYoz(r) }, ikon('izoh', 14), h('span', null, r.izoh.replace(/\s+/g, ' '))) : null),
     havola,
     h('button', { type: 'button', class: 'ikon', title: 'Shu suhbatda qidirish (Ctrl+F)', onclick: izlaOch }, ikon('qidir', 19)),
@@ -1202,22 +1307,31 @@ function matnQur(t, ent) {
   return h('div', { class: 'matn' }, bezakla(t, 0, t.length, e, false));
 }
 const faylUrl = (x, kichik) => `/api/fayl?bot=${S.bot}&id=${x.id}` + (kichik ? '&kichik=1' : '');
+// bot ulanmagan bo'lsa faqat shu kompyuterda bori ochiladi (kesh: 1 — kichik ko'rinishi, 2 — o'zi; rasmga ikkalasi ham bo'laveradi)
+const ochiladi = x => S.holat === 'tayyor' || !!(x.kesh & (x.kind === 'photo' ? 3 : 2));
 const VIDEO_TOZA = { controlsList: 'nodownload noplaybackrate', disablePictureInPicture: true };        // pleyerning ruscha «⋮» menyusi chiqmaydi: saqlash o'zimizning tugmada
 function korOch(id, o) {
   // ko'rgich: shu yozishmadagi rasm va videolar orasida ← → bilan yuriladi. o — «Rasm va fayllar» ustunidan ochilgan: eskirog'i yurganda yuklanadi
-  const royxat = o ? [...o.r].reverse() : S.xabar.filter(x => x.kind === 'photo' || x.kind === 'video' || x.kind === 'gif');
+  const royxat = (o ? [...o.r].reverse() : S.xabar.filter(x => x.kind === 'photo' || x.kind === 'video' || x.kind === 'gif')).filter(ochiladi);
   let i = royxat.findIndex(x => x.id === id);
   if (i < 0) return;
   const ochgan = document.activeElement;
   const sahna = h('div', { class: 'ksahna' }), sana = h('div', { class: 'ksana' }), sanoq = h('div', { class: 'ksanoq' }), izoh = h('div', { class: 'kizoh' });
-  const yuk = h('a', { class: 'ikon', title: 'Yuklab olish' }, ikon('yukla', 20));
+  const yhl = halqa(), yuk = h('button', { type: 'button', class: 'ikon yukt', 'data-yuk': '', onclick: () => saqlaFayl(royxat[i]) });
+  let keladi = null;                              // hozirgi rasm yoki video yuklanayotgan bo'lsa — foizi
+  yuk._yuk = () => {
+    const y = yukTop(royxat[i].id), ketadi = yukKetadi(y), s = royxat[i].id + (ketadi ? 'k' : yukBor(y) ? 'b' : '');
+    if (yuk._sig !== s) { yuk._sig = s; yuk.classList.toggle('ketadi', ketadi); yuk.replaceChildren(yhl, ikon(yukBor(y) ? 'belgi' : 'yukla', 20)); }
+    yuk.title = ketadi ? 'Yuklanmoqda: ' + yukMatn(y) : yukBor(y) ? 'Kompyuterga yuklangan' : 'Kompyuterga yuklab olish (Ctrl+S)';
+    if (ketadi) yhl._qoy(yukKasr(y));
+  };
   const oldin = h('button', { type: 'button', class: 'ikon kyon', title: 'Oldingi (←)', onclick: () => ot(-1) }, ikon('chap', 26));
   const keyin = h('button', { type: 'button', class: 'ikon kyon', title: 'Keyingi (→)', onclick: () => ot(1) }, ikon('ong', 26));
   const orta = h('div', { class: 'korta', oncontextmenu: e => {
     const x = royxat[i], rasm = x.kind === 'photo';
     e.preventDefault();
     kmenyu(e, [{ ik: 'uzat', t: 'Uzatish…', fn: () => { p._yop(); uzatOch(x); } }, rasm ? { ik: 'nusxa', t: 'Rasmdan nusxa olish', kl: 'Ctrl+C', fn: () => rasmNusxa(x) } : null,
-      { ik: 'yukla', t: rasm ? 'Rasmni saqlash' : 'Faylni saqlash', kl: 'Ctrl+S', fn: () => yuk.click() }]);
+      { ik: 'yukla', t: rasm ? 'Rasmni saqlash' : 'Faylni saqlash', kl: 'Ctrl+S', fn: () => saqlaFayl(x) }]);
   } }, oldin, sahna, keyin);
   const p = h('div', { class: 'parda korgich', role: 'dialog', 'aria-label': "Rasm va videolarni ko'rish" },
     h('div', { class: 'kust' }, sana, sanoq, h('span', { class: 'kbosh' }),
@@ -1228,6 +1342,8 @@ function korOch(id, o) {
     const x = royxat[i], inf = x.info || {};
     let el;
     sahna.classList.remove('katta');
+    if (keladi) keladi._tugadi();
+    const k = keladi = olinish(x.id);
     if (x.kind === 'photo') {
       // ekranga sig'magan rasm bosilsa asl o'lchamida ochiladi (suriladi), yana bosilsa — qaytadi
       el = h('img', { src: faylUrl(x), alt: 'Rasm', onclick: () => {
@@ -1235,21 +1351,31 @@ function korOch(id, o) {
         else if (el.naturalWidth > el.clientWidth + 1) sahna.classList.add('katta');
       } });
       el.addEventListener('load', () => {
-        const k = el.naturalWidth > el.clientWidth + 1;
-        el.classList.toggle('kattalashadi', k);
-        if (k) el.title = "Asl o'lchami / ekranga sig'dirish";
+        const t = el.naturalWidth > el.clientWidth + 1;
+        k._tugadi(); joy(true);
+        el.style.backgroundImage = 'none';
+        el.classList.toggle('kattalashadi', t);
+        if (t) el.title = "Asl o'lchami / ekranga sig'dirish";
       });
+      // asl rasm kelguncha o'rnida uning kichik nusxasi turadi (yozishmada ko'rinib turgani): ekran bo'sh qolmaydi
+      if (inf.w && inf.h) el.style.backgroundImage = 'url("' + faylUrl(x, true) + '")';
     } else {
-      el = h('video', { src: faylUrl(x), controls: true, autoplay: true, loop: x.kind === 'gif', muted: x.kind === 'gif', ...VIDEO_TOZA });
+      el = h('video', { src: faylUrl(x), poster: inf.thumb ? faylUrl(x, true) : null, controls: true, autoplay: true, loop: x.kind === 'gif', muted: x.kind === 'gif', ...VIDEO_TOZA });
     }
-    el.addEventListener('error', () => sahna.replaceChildren(h('div', { class: 'kxato' }, "Faylni ochib bo'lmadi.")));
-    sahna.replaceChildren(el);
+    const joy = keldi => {
+      // fayl kelguncha uning o'lchamidagi joy ochib qo'yiladi: kelgach ekran sakramaydi
+      const q = keldi || !inf.w || !inf.h ? 0 : Math.min(1, sahna.clientWidth / inf.w, sahna.clientHeight / inf.h);
+      el.style.width = q ? Math.round(inf.w * q) + 'px' : ''; el.style.height = q ? Math.round(inf.h * q) + 'px' : '';
+    };
+    joy();
+    el.addEventListener('error', () => { k._tugadi(); if (sahna.contains(el)) sahna.replaceChildren(h('div', { class: 'kxato' }, "Faylni ochib bo'lmadi.")); });
+    el.addEventListener('loadeddata', () => { k._tugadi(); joy(true); });
+    sahna.replaceChildren(el, k);
     sana.textContent = (x.out ? 'Bot' : (S.suhbat ? ism(S.suhbat) : 'Suhbatdosh')) + ' · ' + toliqSana(x.date);
     yonlar();
     izoh.textContent = x.text || '';
     izoh.hidden = !x.text;
-    yuk.href = faylUrl(x);
-    yuk.download = inf.name || ((x.kind === 'photo' ? 'rasm_' : 'video_') + x.id + (x.kind === 'photo' ? '.jpg' : '.mp4'));
+    yuk._yuk();
   }
   function yonlar() {
     const n = o && o.yana ? Math.max(o.sanoq.rasm || 0, royxat.length) : royxat.length;
@@ -1263,7 +1389,7 @@ function korOch(id, o) {
     if (!o || md !== o || o.tur !== 'rasm' || !o.yana || i > 5) return;
     await mediaYukla(true);
     if (md !== o || o.tur !== 'rasm' || !p.isConnected) return;
-    const y = o.r.filter(x => x.id < royxat[0].id).reverse();
+    const y = o.r.filter(x => x.id < royxat[0].id && ochiladi(x)).reverse();
     royxat.unshift(...y); i += y.length;
     yonlar();
   }
@@ -1274,7 +1400,8 @@ function korOch(id, o) {
   }
   p._ot = ot;
   p._x = () => royxat[i];
-  p._yop = () => { sahna.replaceChildren(); pardaYop(p); qaytaFokus(ochgan); };
+  p._yop = () => { if (keladi) keladi._tugadi(); sahna.replaceChildren(); pardaYop(p); qaytaFokus(ochgan); };
+  p._saqla = () => saqlaFayl(royxat[i]);
   p.addEventListener('click', e => { if (e.target === p || e.target === sahna || e.target === orta) p._yop(); });
   pardaOch(p, p.querySelector('.kust .ikon:last-child'));
   chiz(); eskisi();
@@ -1285,7 +1412,7 @@ function korOch(id, o) {
 const OVOZ_TEZ = [1, 1.5, 2];
 let ovozTez = OVOZ_TEZ.find(t => t === Number(localStorage.getItem('ovoztez'))) || 1;
 function pleyer(src, o) {
-  // o: { dur — uzunligi (s), nom — sarlavhasi, izoh — hajmi yoki kim yuborgani, tur — ekran o'qigichga aytiladigan nomi, tayyor — fayl shu yerda turibdi }
+  // o: { id — xabar raqami (kelguncha foizini ko'rsatish uchun), dur — uzunligi (s), nom — sarlavhasi, izoh — hajmi yoki kim yuborgani, tur — ekran o'qigichga aytiladigan nomi, tayyor — fayl shu yerda turibdi }
   const a = h('audio', { preload: o.tayyor ? 'metadata' : 'none', src });
   const tg = h('button', { type: 'button', class: 'plt', onclick: () => { if (a.paused) ijro(); else a.pause(); } });
   const yol = h('input', { type: 'range', class: 'ply', min: 0, max: 1000, step: 1, value: 0, 'aria-label': 'Tinglanayotgan joyi' });
@@ -1295,7 +1422,16 @@ function pleyer(src, o) {
     try { localStorage.setItem('ovoztez', ovozTez); } catch (e) { /* muhim emas */ }
     document.querySelectorAll('.pl').forEach(q => q._tez());
   } });
-  let kadr = 0, xato = false;
+  let kadr = 0, xato = false, kelishi = null;
+  const kelKut = async () => {
+    // katta audio Telegram'dan kelguncha qanchasi kelgani vaqtning o'rnida ko'rinib turadi
+    const bot = S.bot, men = kelishi = {};
+    await kut(500);
+    while (o.id && kelishi === men && a.isConnected) {
+      try { const r = await api(`/api/fayl_hol?bot=${bot}&id=${o.id}`); if (kelishi === men && r.olindi && r.hajm) vq.textContent = 'Yuklanmoqda: ' + Math.floor(r.olindi / r.hajm * 100) + '%'; } catch (e) { /* keyingisida */ }
+      await kut(400);
+    }
+  };
   const uzun = () => (Number.isFinite(a.duration) && a.duration > 0 ? a.duration : o.dur || 0);
   const chiz = () => {
     const d = uzun(), t = a.currentTime, k = d ? Math.min(1, t / d) : 0;
@@ -1316,6 +1452,7 @@ function pleyer(src, o) {
   const ijro = () => {
     if (xato) { xato = false; a.load(); }
     p.classList.add('yuk');
+    if (!a.readyState) kelKut();
     a.playbackRate = a.defaultPlaybackRate = ovozTez;
     a.play().catch(() => p.classList.remove('yuk'));
   };
@@ -1331,7 +1468,7 @@ function pleyer(src, o) {
   for (const n of ['loadedmetadata', 'durationchange', 'timeupdate', 'seeked']) a.addEventListener(n, chiz);
   a.addEventListener('ended', () => { a.currentTime = 0; });
   a.addEventListener('waiting', () => p.classList.add('yuk'));
-  for (const n of ['playing', 'pause', 'error']) a.addEventListener(n, () => p.classList.remove('yuk'));
+  for (const n of ['playing', 'pause', 'error']) a.addEventListener(n, () => { kelishi = null; p.classList.remove('yuk'); });
   a.addEventListener('error', () => { xato = true; holat(); });
   const ost = h('div', { class: 'plo' }, vq, o.izoh ? h('span', { class: 'plz' }, o.izoh) : null, tz);
   const p = h('div', { class: 'pl', role: 'group', 'aria-label': [o.tur, o.nom].filter(Boolean).join(': ') }, tg, h('div', { class: 'plm' }, o.nom ? h('b', { class: 'pln' }, o.nom) : null, yol, ost), a);
@@ -1341,8 +1478,7 @@ function pleyer(src, o) {
   return p;
 }
 function mediaQur(x) {
-  const i = x.info || {};
-  const jonli = S.holat === 'tayyor';
+  const i = x.info || {}, jonli = ochiladi(x), kichigi = S.holat === 'tayyor' || !!(x.kesh & 1);
   const yorliq = () => h('div', { class: 'medyorliq' }, [TUR[x.kind] || 'Xabar', i.name, i.dur ? davom(i.dur) : '', hajm(i.size)].filter(Boolean).join(' · '));
   switch (x.kind) {
     case 'photo': {
@@ -1359,33 +1495,36 @@ function mediaQur(x) {
     }
     case 'video': case 'gif': case 'round': {
       if (!jonli) return yorliq();
-      const q = h('div', { class: 'video' + (x.kind === 'round' ? ' dumaloq' : '') });
-      if (i.thumb) {
+      const q = h('div', { class: 'video' + (x.kind === 'round' ? ' dumaloq' : '') }), bot = S.bot;
+      const yoz = x.kind === 'round' ? (i.dur ? davom(i.dur) : TUR[x.kind]) : [TUR[x.kind], i.dur ? davom(i.dur) : '', hajm(i.size)].filter(Boolean).join(' · ');
+      const inf = h('span', { class: 'videoinf', 'data-yuk': '' });
+      inf._yuk = () => { const y = yukTop(x.id, bot), t = yukKetadi(y) ? 'Yuklanmoqda: ' + yukMatn(y) : yoz; if (inf.textContent !== t) inf.textContent = t; };
+      inf._yuk();
+      if (i.thumb && kichigi) {
         const img = h('img', { alt: '', loading: 'lazy', src: faylUrl(x, true) });
         img.addEventListener('error', () => img.remove());
         q.append(img);
       }
       q.append(h('button', { type: 'button', class: 'ijro', title: "Ko'rish", onclick: () => {
         // dumaloq video xabar joyida o'ynaydi, qolgani ko'rgichda ochiladi
-        if (x.kind === 'round') q.replaceChildren(h('video', { src: faylUrl(x), controls: true, autoplay: true, ...VIDEO_TOZA }));
-        else korOch(x.id);
-      } }, ikon('ijro', 22)), h('span', { class: 'videoinf' },
-        x.kind === 'round' ? (i.dur ? davom(i.dur) : TUR[x.kind]) : [TUR[x.kind], i.dur ? davom(i.dur) : '', hajm(i.size)].filter(Boolean).join(' · ')));
+        if (x.kind !== 'round') { korOch(x.id); return; }
+        const k = olinish(x.id), v = h('video', { src: faylUrl(x), controls: true, autoplay: true, ...VIDEO_TOZA });
+        for (const n of ['loadeddata', 'error']) v.addEventListener(n, k._tugadi);
+        q.replaceChildren(v, k);
+      } }, ikon('ijro', 22)), inf);
       return q;
     }
     case 'voice': case 'audio': {
       const nom = [i.performer, i.title].filter(Boolean).join(' — ') || i.name;
       if (!jonli) return h('div', { class: 'medyorliq' }, [TUR[x.kind], nom, i.dur ? davom(i.dur) : '', hajm(i.size)].filter(Boolean).join(' · '));
-      const p = pleyer(faylUrl(x), { dur: i.dur, nom: x.kind === 'audio' ? nom || TUR.audio : '', izoh: hajm(i.size), tur: TUR[x.kind] });
+      const p = pleyer(faylUrl(x), { id: x.id, dur: i.dur, nom: x.kind === 'audio' ? nom || TUR.audio : '', izoh: hajm(i.size), tur: TUR[x.kind] });
       return Object.assign(h('div', { class: 'audio' }, p), { _ost: p._ost });
     }
-    case 'file':
-      if (!jonli) return yorliq();
-      return h('a', { class: 'fayl', href: faylUrl(x), download: i.name || 'fayl' }, h('b', null, i.name || 'Fayl'), h('span', null, [hajm(i.size), 'yuklab olish'].filter(Boolean).join(' · ')));
+    case 'file': return faylKarta(x);
     case 'sticker': {
       // stikerning rasmi (kichik ko'rinishi); bo'lmasa yoki yuklanmasa — emojisi
       const em = () => h('div', { class: 'stiker', title: 'Stiker' }, i.emoji || '🙂');
-      if (!jonli || !i.thumb) return em();
+      if (!kichigi || !i.thumb) return em();
       const img = h('img', { class: 'stikerr', alt: i.emoji || 'Stiker', title: 'Stiker' + (i.emoji ? ' ' + i.emoji : ''), loading: 'lazy', src: faylUrl(x, true) });
       if (i.w && i.h) img.style.aspectRatio = i.w + ' / ' + i.h;
       img.addEventListener('error', () => img.replaceWith(em()));
@@ -1414,8 +1553,8 @@ function xabarQur(x, ajrat, chek) {
     return w;
   }
   const b = h('div', { class: 'pufak ' + (x.out ? 'chiq' : 'kir') + (x.deleted ? ' ochgan' : ''), oncontextmenu: e => xabarMenyu(e, x) });
-  if (x.kim && !x.out) b.append(h('div', { class: 'kimdan' }, x.kim));
-  if (x.fwd) b.append(h('div', { class: 'uzat' }, 'Uzatilgan' + (x.fwd.n ? ': ' + x.fwd.n : '')));
+  if (x.kim && !x.out) b.append(h('div', { class: 'kimdan' }, h('button', { type: 'button', class: 'ismt nm' + Math.abs(x.from_id || 3) % 7, title: 'Profili', onclick: () => profilOch({ peer: x.from_id, first_name: x.kim }) }, x.kim)));
+  if (x.fwd) b.append(h('div', { class: 'uzat' }, 'Uzatilgan' + (x.fwd.n ? ': ' : ''), x.fwd.n && x.fwd.u ? h('button', { type: 'button', class: 'ismt', title: 'Profili', onclick: () => profilOch({ peer: x.fwd.u, first_name: x.fwd.n }) }, x.fwd.n) : x.fwd.n));
   if (x.javob) b.append(h('button', { type: 'button', class: 'javob', title: "Shu xabarga o'tish", onclick: () => xabargaOt(x.javob.id) },
     h('b', null, x.javob.out ? 'Bot' : 'Suhbatdosh'), h('span', null, parcha(x.javob))));
   const md = mediaQur(x), ost = h('div', { class: 'ost' }, x.deleted ? h('span', { class: 'belgi' }, "o'chirilgan") : null, x.edited ? h('span', null, 'tahrirlangan') : null,
@@ -2551,7 +2690,8 @@ function yubChiz() {
   });
 }
 function tashlaChiz(ha) {
-  const bor = $('.tashla');
+  const bor = $('.tashla'), tj = tx && tx.querySelector('.txj');
+  if (tj) { tj.classList.toggle('ustida', ha); return; }
   if (!ha) { if (bor) bor.remove(); return; }
   if (bor || !$('#matn') || S.tahrir || (bk ? bk.ketyapti : $('.parda'))) return;
   (bk ? bk.parda : $('#suhbat')).append(h('div', { class: 'tashla' }, h('div', null, ikon('biriktir', 28), h('b', null, 'Fayllarni shu yerga tashlang'),
@@ -2574,6 +2714,10 @@ document.addEventListener('drop', e => {
     if (it.kind !== 'file') continue;
     const en = it.webkitGetAsEntry && it.webkitGetAsEntry(), f = it.getAsFile();
     if (en && en.isDirectory) papka = true; else if (f) r.push(f);
+  }
+  if (tx || $('.kartochka')) {                    // tarix fayli shu yerga tashlanadi; yozishma ochiq bo'lsa u ham oddiy fayldek yuboriladi
+    if (r.length && !(tx && !tx._tashla)) { if (!tx) tarixOch(); tx._tashla(r[0]); }
+    return;
   }
   if (r.length) faylQosh(r);
   if (papka) xabarBer("Papkani yuborib bo'lmaydi — avval uni arxivlang (zip).");
@@ -2862,6 +3006,201 @@ function bandAyt() {
   bandEdi = v;
 }
 
+// ---------------------------------------------------------------- fayllarni kompyuterga yuklab olish
+// Fayl brauzer orqali emas, ilovaning o'zi orqali «Bot oynasi» papkasiga, o'z nomi bilan tushadi (yuklash.py). Qancha tushgani faylning o'zida,
+// ro'yxat tepasidagi tugmada va u ochadigan «Yuklanmalar» oynachasida ko'rinib turadi; yuklangach — qayerda turgani ham.
+const YUK_KORSAT = 60;                            // oynachada ko'rinadigan qatorlar
+const YUK_IKON = { photo: 'rasm', video: 'ijro', gif: 'ijro', round: 'doira', voice: 'mikrofon', audio: 'ovoz', sticker: 'stiker' };
+const yukYangi = new Set();                       // tugagan-u, hali oynachada ko'rilmagan fayllar (tugmadagi nuqta)
+let yukP = null, yukBosh = true, yukN = 0;        // ochiq oynacha; sahifa ochilgach birinchi javob (avval yuklanganlari xabar qilinmaydi); javobning tartib raqami
+const yukTop = (id, bot) => S.yuk.find(i => i.id === id && i.bot === (bot || S.bot));
+const yukKetadi = i => !!i && (i.hol === 'navbat' || i.hol === 'yuklanmoqda');
+const yukBor = i => !!i && i.hol === 'tayyor' && i.bor !== false;
+const yukKasr = i => (i.hajm ? Math.min(1, i.olindi / i.hajm) : 0);
+const yukPapka = y => String(y || '').split(/[\\/]/).slice(-3, -1).join(' › ');
+function yukMatn(i) {
+  // yuklanayotgan yoki yuklangan faylning holati — bitta qatorda
+  if (i.hol === 'navbat') return 'Navbatda turibdi';
+  if (i.hol === 'yuklanmoqda') return !i.olindi ? 'Boshlanmoqda…' : (i.hajm ? Math.floor(yukKasr(i) * 100) + '% · ' + hajmJuft(i.olindi, i.hajm) : hajm(i.olindi)) + (i.tez ? ' · ' + hajm(i.tez) + '/s' : '');
+  if (i.hol === 'xato') return i.xato || 'Yuklanmadi.';
+  return yukBor(i) ? hajm(i.hajm) + ' · ' + yukPapka(i.yol) : "Joyida yo'q: ko'chirilgan yoki o'chirilgan";
+}
+async function yukSorov(d) {
+  try { yukOl(await api('/api/yukla', d)); return true; } catch (e) { xabarBer(e.message); return false; }
+}
+const yukAmal = (i, amal) => yukSorov({ bot: i.bot, id: i.id, amal });
+const yukQayta = i => yukSorov({ bot: i.bot, id: i.id });
+function yukAyt(i, matn) {
+  // yuklangan fayl: qayerda turgani aytiladi, shu yerning o'zidan ochsa bo'ladi
+  xabarBer([h('b', null, i.nom), h('small', null, matn + yukPapka(i.yol))], 8000, [i.xavfli ? null : ['Ochish', () => yukAmal(i, 'och')], ["Papkada ko'rsatish", () => yukAmal(i, 'papka')]]);
+}
+function yukOl(j) {
+  // hamma botlarning yuklanayotgan va yuklangan fayllari — yangi holati
+  if (!j.yuk || j.yuk_n <= yukN) return;          // yo'lda kechikkan eski javob yangisining o'rniga chiqmasin
+  const eski = S.yuk, tugadi = [], xatoli = [];
+  S.yuk = j.yuk; yukN = j.yuk_n;
+  if (!yukBosh) for (const i of j.yuk) {
+    const e = eski.find(y => y.bot === i.bot && y.id === i.id);
+    if (!yukKetadi(i) && (!e || e.hol !== i.hol || e.vaqt !== i.vaqt)) (i.hol === 'xato' ? xatoli : tugadi).push(i);
+  }
+  yukBosh = false;
+  if (!yukP) {
+    [...tugadi, ...xatoli].forEach(i => yukYangi.add(i.bot + ':' + i.id));
+    if (xatoli.length) xabarBer('«' + xatoli[0].nom + '» yuklanmadi. ' + (xatoli[0].xato || ''), 9000, [['Qayta urinish', () => yukQayta(xatoli[0])]]);
+    else if (tugadi.length === 1) yukAyt(tugadi[0], 'Yuklandi: ');
+    else if (tugadi.length) xabarBer(son(tugadi.length) + ' ta fayl yuklandi', 8000, [["Ro'yxatni ochish", yukOch]]);
+  }
+  yukChiz();
+}
+function yukChiz() {
+  for (const e of document.querySelectorAll('[data-yuk]')) if (e._yuk) e._yuk();
+  yukTugma(); yukRoyxat();
+}
+async function saqlaFayl(x) {
+  // xabardagi rasm, video yoki faylni kompyuterga saqlash (menyu, ko'rgich, Ctrl+S)
+  const y = yukTop(x.id);
+  if (yukBor(y)) { yukAyt(y, 'Allaqachon yuklangan: '); return; }
+  if (yukKetadi(y)) { if (!$('.parda')) yukOch(); return; }
+  if (!await yukSorov({ bot: S.bot, id: x.id })) return;
+  await kut(700);                                 // kichik fayl shu orada tushib bo'ladi: «yuklandi» deyilgan
+  const i = yukTop(x.id);
+  if (yukKetadi(i) && !yukP) xabarBer([h('b', null, i.nom), h('small', null, 'Yuklanmoqda…')], 4000, $('.parda') ? null : [["Foizini ko'rish", yukOch]]);
+}
+function halqa() {
+  // foiz halqasi: yoyi foizga qarab uzayadi va aylanib turadi — ishlayotgani bir qarashda bilinadi
+  const r = 17, c = +(2 * Math.PI * r).toFixed(2);
+  const yoy = sv('circle', { class: 'hly', cx: 20, cy: 20, r, 'stroke-dasharray': c, 'stroke-dashoffset': c });
+  const e = sv('svg', { class: 'hl', viewBox: '0 0 40 40', 'aria-hidden': 'true' }, sv('circle', { class: 'hlf', cx: 20, cy: 20, r }), yoy);
+  e._qoy = k => yoy.setAttribute('stroke-dashoffset', +(c * (1 - Math.max(.08, Math.min(1, k || 0)))).toFixed(2));
+  return e;
+}
+function faylKarta(x, o) {
+  // yozishmadagi va «Rasm va fayllar» ustunidagi fayl. Chapdagi belgisi bosilsa yuklanadi, yuklanayotganda — bekor bo'ladi, yuklangach — ochiladi.
+  // o: { sinf — ustundagi ko'rinishi, ost — nomi ostidagi qo'shimcha yozuvlar, menyu }
+  const i = x.info || {}, bot = S.bot, nom = i.name || 'Fayl', q = o || {}, mumkin = S.holat === 'tayyor' || !!(x.kesh & 2);
+  const hl = halqa(), tg = h('button', { type: 'button', class: 'fayli', onclick: () => bos(true) }), mt = h('span', { class: 'faylh' }), am = h('span', { class: 'fayla' });
+  const e = h('div', { class: q.sinf || 'fayl', 'data-yuk': '', oncontextmenu: q.menyu, onclick: ev => { if (!ev.target.closest('button') && window.getSelection().isCollapsed) bos(false); } },
+    tg, h('div', { class: 'faylm' }, h('b', { title: nom }, nom), mt, am));
+  const bos = belgida => {
+    const y = yukTop(x.id, bot);
+    if (yukKetadi(y)) { if (belgida) yukAmal(y, 'bekor'); }
+    else if (yukBor(y)) yukAmal(y, y.xavfli ? 'papka' : 'och');
+    else if (mumkin) yukSorov({ bot, id: x.id });
+  };
+  let sig = null;
+  e._yuk = () => {
+    const y = yukTop(x.id, bot), ketadi = yukKetadi(y), bor = yukBor(y), xato = !!y && y.hol === 'xato', s = [ketadi, bor, xato, y && y.xavfli].join();
+    if (sig !== s) {
+      const [ik, t] = ketadi ? ['yop', 'Yuklashni bekor qilish'] : bor ? (y.xavfli ? ['jild', "Papkada ko'rsatish"] : ['fayl', 'Ochish']) : xato ? ['yangila', 'Qayta urinish'] : ['yukla', mumkin ? 'Yuklab olish' : 'Bot ulanmagan'];
+      sig = s;
+      e.classList.toggle('ketadi', ketadi); e.classList.toggle('bor', bor); e.classList.toggle('xato', xato);
+      tg.replaceChildren(...(ketadi ? [hl] : []), ikon(ik, ketadi ? 16 : 20));
+      tg.title = t; tg.setAttribute('aria-label', t + ': ' + nom); tg.disabled = !(ketadi || bor || mumkin);
+      am.replaceChildren(...(bor ? [y.xavfli ? null : h('button', { type: 'button', onclick: () => yukAmal(yukTop(x.id, bot), 'och') }, 'Ochish'), h('button', { type: 'button', onclick: () => yukAmal(yukTop(x.id, bot), 'papka') }, "Papkada ko'rsatish")].filter(Boolean) : []));
+    }
+    if (ketadi) hl._qoy(yukKasr(y));
+    const t = ketadi || xato ? yukMatn(y) : [hajm(bor ? y.hajm : i.size), ...(q.ost || [bor ? 'yuklangan' : mumkin ? 'yuklab olish' : null])].filter(Boolean).join(' · ');
+    if (mt.textContent !== t) mt.textContent = t;
+  };
+  e._yuk();
+  return e;
+}
+function yukTugma() {
+  // ro'yxat tepasidagi tugma: birinchi fayl yuklangandan keyin paydo bo'ladi, ketayotganda atrofida umumiy foizi aylanib turadi
+  const e = $('#yukt');
+  if (!e) return;
+  const k = S.yuk.filter(yukKetadi), jami = k.reduce((n, i) => n + i.hajm, 0), kasr = jami ? k.reduce((n, i) => n + Math.min(i.olindi, i.hajm), 0) / jami : 0;
+  e.hidden = !S.yuk.length && !yukP;
+  e.classList.toggle('ketadi', !!k.length);
+  e.classList.toggle('yangi', !k.length && !!yukYangi.size);
+  e.classList.toggle('yoniq', !!yukP);
+  e.setAttribute('aria-expanded', String(!!yukP));
+  e.title = (k.length ? 'Yuklanmoqda: ' + son(k.length) + ' ta fayl, ' + Math.floor(kasr * 100) + '%' : 'Yuklanmalar') + ' (Ctrl+J)';
+  if (k.length) e._hl._qoy(kasr);
+}
+function yukYop(qaytar) {
+  if (!yukP) return;
+  const f = yukP.contains(document.activeElement);
+  yukP.remove(); yukP = null;
+  yukTugma();
+  if (f && qaytar && $('#yukt') && !$('#yukt').hidden) $('#yukt').focus({ preventScroll: true });
+}
+function yukOch() {
+  // «Yuklanmalar» oynachasi: qaysi fayl qancha tushdi, qaysi papkada, ochish va bekor qilish
+  if (yukP) { yukYop(true); return; }
+  const ild = $('#ilova');
+  if (!ild || !$('#botbosh')) return;
+  kmYop();
+  const r = h('div', { class: 'yukr' }), tz = h('button', { type: 'button', class: 'tugma kichik', onclick: () => yukSorov({ bot: S.bot, amal: 'tozala' }) }, "Ro'yxatni tozalash");
+  yukP = h('section', { class: 'yukp', id: 'yukp', role: 'dialog', 'aria-label': 'Yuklanmalar', tabIndex: -1 },
+    h('header', null, h('b', null, 'Yuklanmalar'), tz, h('button', { type: 'button', class: 'ikon', title: 'Yopish (Esc)', onclick: () => yukYop(true) }, ikon('yop', 18))), r,
+    h('footer', null, h('span', null, 'Fayllar shu papkaga tushadi:', h('b', { title: S.papka || '' }, S.papka || '…')),
+      h('button', { type: 'button', class: 'tugma kichik', onclick: () => yukSorov({ bot: S.bot, amal: 'joy' }) }, 'Papkani ochish')));
+  Object.assign(yukP, { _r: r, _tz: tz, _el: new Map() });
+  ild.append(yukP);
+  yukYangi.clear();
+  document.querySelectorAll('.xabarcha.amalli').forEach(e => e.remove());        // «yuklandi» xabarnomasidagi gap shu yerning o'zida yozilgan
+  yukTugma(); yukRoyxat();
+  yukP.focus({ preventScroll: true });
+}
+function yukRoyxat() {
+  if (!yukP) return;
+  const p = yukP, el = new Map(), els = [], fk = p._r.contains(document.activeElement) ? document.activeElement.closest('.yukel') : null;
+  for (const i of S.yuk.slice(0, YUK_KORSAT)) {
+    const k = i.bot + ':' + i.id, sig = [yukKetadi(i), i.hol, i.nom, i.bor, i.xato, i.yol, S.botlar.length].join('|');
+    let e = p._el.get(k);
+    if (!e || e._sig !== sig) { const yangi = yukQator(i); yangi._sig = sig; if (e && e === fk) yangi._fokus = true; e = yangi; }
+    e._qoy(i);
+    el.set(k, e); els.push(e);
+  }
+  p._el = el;
+  if (!els.length) els.push(p._yoq || (p._yoq = h('p', { class: 'yukyoq' }, "Hozircha yo'q. Yozishmadagi fayl bosilsa, qancha tushgani shu yerda ko'rinadi.")));
+  uygunla(p._r, els);
+  p._tz.hidden = !S.yuk.some(i => !yukKetadi(i));
+  const f = els.find(e => e._fokus);
+  if (f) { f._fokus = false; const b = f.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+}
+function yukQator(i) {
+  const ketadi = yukKetadi(i), bor = yukBor(i), xato = i.hol === 'xato', b = S.botlar.find(x => x.id === i.bot), mn = (b && b.men) || {};
+  const mt = h('span', { class: 'yukh' }), c = ketadi ? h('i') : null, tg = (ik, t, fn) => h('button', { type: 'button', class: 'ikon', title: t, onclick: fn }, ikon(ik, 17));
+  const och = () => { if (bor) yukAmal(i, i.xavfli ? 'papka' : 'och'); };
+  const e = h('div', { class: 'yukel' + (xato ? ' xato' : bor ? ' bor' : ''), title: bor ? i.yol : null,
+    onclick: ev => { if (!ev.target.closest('button')) och(); },
+    oncontextmenu: ev => { ev.preventDefault(); kmenyu(ev, [bor && !i.xavfli ? { ik: 'fayl', t: 'Ochish', fn: och } : null, bor ? { ik: 'jild', t: "Papkada ko'rsatish", fn: () => yukAmal(i, 'papka') } : null,
+      b && i.peer ? { ik: 'izoh', t: "Suhbatda ko'rsatish", fn: () => { yukYop(); if (S.bot !== i.bot) botTanla(i.bot); suhbatOch(i.peer, i.id); } } : null,
+      { ik: 'yop', t: ketadi ? 'Yuklashni bekor qilish' : "Ro'yxatdan olib tashlash", fn: () => yukAmal(i, ketadi ? 'bekor' : 'olib') }]); } },
+    h('span', { class: 'mfi' }, ikon(YUK_IKON[i.tur] || 'fayl', 20)),
+    h('div', { class: 'yukm' }, h('b', { title: i.nom }, i.nom), mt, c ? h('div', { class: 'yukc' }, c) : null),
+    ketadi ? null : bor ? tg('jild', "Papkada ko'rsatish", () => yukAmal(i, 'papka')) : tg('yangila', 'Qayta yuklash', () => yukQayta(i)),
+    tg('yop', ketadi ? 'Bekor qilish' : "Ro'yxatdan olib tashlash (faylning o'zi qoladi)", () => yukAmal(i, ketadi ? 'bekor' : 'olib')));
+  e._qoy = y => {
+    const t = yukMatn(y) + (S.botlar.length > 1 && mn.username ? ' · @' + mn.username : '');
+    if (mt.textContent !== t) mt.textContent = t;
+    if (c) c.style.width = yukKasr(y) * 100 + '%';
+  };
+  return e;
+}
+document.addEventListener('pointerdown', e => { if (yukP && !e.target.closest('#yukp, #yukt, .kmq, .xabarcha')) yukYop(); });
+function olinish(id) {
+  // katta rasm yoki video ochilayotganda: qanchasi kelgani. Keshdagi fayl darrov ochiladi — shuning uchun ozroq kutib chiqadi
+  const bot = S.bot, hl = halqa(), mt = h('span'), e = h('div', { class: 'olinish', role: 'status', hidden: true }, hl, mt);
+  let tirik = true;
+  hl._qoy(0);
+  (async () => {
+    await kut(300);
+    while (tirik && e.isConnected) {
+      e.hidden = false;
+      try {
+        const r = await api(`/api/fayl_hol?bot=${bot}&id=${id}`), k = r.hajm ? r.olindi / r.hajm : 0;
+        if (r.olindi) { hl._qoy(k); mt.textContent = Math.floor(k * 100) + '% · ' + hajmJuft(r.olindi, r.hajm) + (r.tez ? ' · ' + hajm(r.tez) + '/s' : ''); }
+      } catch (er) { /* keyingisida */ }
+      await kut(350);
+    }
+  })();
+  e._tugadi = () => { tirik = false; e.remove(); };
+  return e;
+}
+
 // ---------------------------------------------------------------- suhbatdagi rasm va fayllar
 // O'ngdagi ustun (tor oynada — suhbat ustida): rasm va video, fayl, ovoz, havolalar. Ro'yxat shu kompyuterdagi bazadan olinadi, Telegram'dan esa
 // faqat ko'rinib turgan rasmlarning kichik nusxasi so'raladi: eski xabarni o'qish chegarasi botning o'zi bilan umumiy.
@@ -2958,7 +3297,7 @@ function mediaChiz() {
   for (const x of o.r) {
     const d = new Date(x.date * 1000), nom = OYLAR[d.getMonth()] + ' ' + d.getFullYear();
     if (nom !== oy) { oy = nom; qoy(nom, '', () => h('div', { class: 'moy' }, nom[0].toUpperCase() + nom.slice(1))); }
-    qoy(x.id, o.tur + jonli + egasi + JSON.stringify(x), () => mediaQator(x, o.tur, jonli, x.out ? 'Bot' : x.kim || egasi));
+    qoy(x.id, o.tur + jonli + egasi + JSON.stringify(x), () => mediaQator(x, o.tur, ochiladi(x), x.out ? 'Bot' : x.kim || egasi));
   }
   for (const [k, e] of o.el) if (!el.has(k)) { mediaTashla(o, e); o.kuzat.unobserve(e); }
   o.el = el;
@@ -2973,16 +3312,14 @@ function mediaQator(x, tur, jonli, kim) {
     const v = x.kind !== 'photo';
     const b = h('button', { type: 'button', class: 'mk', title: kim + ' · ' + toliqSana(x.date) + (x.text ? '\n' + x.text.slice(0, 200) : ''), disabled: !jonli, onclick: () => korOch(x.id, md), oncontextmenu: menyu },
       ikon(v ? 'ijro' : 'rasm', 24), v ? h('span', { class: 'mkd' }, x.kind === 'gif' ? 'GIF' : i.dur ? davom(i.dur) : TUR[x.kind]) : null);
-    if (jonli && (!v || i.thumb)) { b._src = faylUrl(x, true); md.kuzat.observe(b); }
+    if (v ? i.thumb && (S.holat === 'tayyor' || x.kesh & 1) : jonli) { b._src = faylUrl(x, true); md.kuzat.observe(b); }
     return b;
   }
-  if (tur === 'fayl') {
-    return h('a', { class: 'mq mf', href: jonli ? faylUrl(x) : null, download: i.name || 'fayl', title: i.name || null, oncontextmenu: menyu }, h('span', { class: 'mfi' }, ikon('fayl', 20)), h('span', { class: 'mm' }, h('b', null, i.name || 'Fayl'), osti(hajm(i.size))));
-  }
+  if (tur === 'fayl') return faylKarta(x, { sinf: 'mq mf', ost: [kim, toliqSana(x.date)], menyu });
   if (tur === 'ovoz') {
     const nom = [i.performer, i.title].filter(Boolean).join(' — ') || i.name || TUR[x.kind];
     if (!jonli) return h('div', { class: 'mq ma', oncontextmenu: menyu }, h('div', { class: 'mm' }, h('b', { title: nom }, nom), osti(i.dur ? davom(i.dur) : '')));
-    return h('div', { class: 'mq ma', oncontextmenu: menyu }, pleyer(faylUrl(x), { dur: i.dur, nom, izoh: [kim, toliqSana(x.date).replace(/\.\d{4}/, '')].filter(Boolean).join(' · '), tur: TUR[x.kind] }));       // yili — oy sarlavhasida
+    return h('div', { class: 'mq ma', oncontextmenu: menyu }, pleyer(faylUrl(x), { id: x.id, dur: i.dur, nom, izoh: [kim, toliqSana(x.date).replace(/\.\d{4}/, '')].filter(Boolean).join(' · '), tur: TUR[x.kind] }));       // yili — oy sarlavhasida
   }
   const r = mediaHavola(x), t = (x.text || '').replace(/\s+/g, ' ').trim();
   return h('div', { class: 'mq mh', oncontextmenu: menyu }, h('div', { class: 'mm' }, r.map(u => havolaEl(u, qisqaHavola(u), u)),
@@ -3001,8 +3338,8 @@ function mediaMenyu(e, x) {
   kmenyu(e, [{ ik: 'izoh', t: "Suhbatda ko'rsatish", fn: () => { if (mdUstida()) mediaYop(); xabargaOt(x.id); } },
     uzatsa(x) ? { ik: 'uzat', t: 'Uzatish…', fn: () => uzatOch(x) } : null,
     ...hv.map((u, n) => ({ ik: 'nusxa', t: hv.length > 1 ? n + 1 + '-havoladan nusxa olish' : 'Havoladan nusxa olish', fn: () => nusxa(u) })),
-    x.kind === 'photo' && jonli ? { ik: 'nusxa', t: 'Rasmdan nusxa olish', fn: () => rasmNusxa(x) } : null,
-    x.kind && !hv.length && jonli ? { ik: 'yukla', t: x.kind === 'photo' ? 'Rasmni saqlash' : 'Faylni saqlash', fn: () => saqlaFayl(x) } : null,
+    x.kind === 'photo' && ochiladi(x) ? { ik: 'nusxa', t: 'Rasmdan nusxa olish', fn: () => rasmNusxa(x) } : null,
+    x.kind && !hv.length && ochiladi(x) ? { ik: 'yukla', t: x.kind === 'photo' ? 'Rasmni saqlash' : 'Faylni saqlash', fn: () => saqlaFayl(x) } : null,
     '-', x.out && jonli ? { ik: 'chelak', t: "O'chirish", xavfli: true, fn: () => xabarOchir(x) } : null]);
 }
 
@@ -3128,6 +3465,7 @@ async function belgiYoz(amal, peers, qiymat, tur) {
     await api('/api/belgi', { bot: S.bot, amal, peers, qiymat, tur });
     await royxatYukla(false);
     if (S.peer != null && (!peers || peers.includes(S.peer))) await suhbatYangila();
+    if (pr) profilYangila();
     return true;
   } catch (e) { xabarBer(e.message); return false; }
 }
@@ -3136,6 +3474,7 @@ async function jildAmal(d) {
     await api('/api/jild', Object.assign({ bot: S.bot }, d));
     await royxatYukla(false);
     await suhbatYangila();
+    if (pr) profilYangila();
     return true;
   } catch (e) { xabarBer(e.message); return false; }
 }
@@ -3171,6 +3510,7 @@ function suhbatBandlar(rr, sarlavhada) {
       }), '-', { ik: 'qosh', t: 'Yangi jild…', fn: () => { tanlovYop(); jildYarat(peers); } }] },
     sarlavhada ? null : { ik: 'tanla', t: S.tanlov ? 'Tanlovni bekor qilish' : 'Tanlash', fn: () => (S.tanlov ? tanlovYop() : tanlovAlmash(rr[0])) },
     bir && '-',
+    bir && !pr && { ik: 'odam', t: 'Profili', fn: () => profilOch(bir) },
     bir && { ik: 'izoh', t: bir.izoh ? "Izohni o'zgartirish…" : 'Izoh yozish…', fn: () => izohYoz(bir) },
     bir && bir.username && { ik: 'nusxa', t: '@' + bir.username + ' dan nusxa olish', fn: () => nusxa('@' + bir.username) },
     bir && { ik: 'nusxa', t: 'ID raqamidan nusxa olish', fn: () => nusxa(String(bir.peer)) }];
@@ -3280,6 +3620,264 @@ function tanlovChiz() {
   e.replaceChildren(h('button', { type: 'button', class: 'ikon', title: 'Bekor qilish (Esc)', onclick: tanlovYop }, ikon('yop', 18)),
     h('b', null, son(S.tanlov.size) + ' ta tanlandi'),
     h('button', { type: 'button', class: 'tugma asosiy', 'aria-haspopup': 'menu', onclick: ev => kmenyu(ev.currentTarget, suhbatBandlar(tanlanganlar())) }, 'Amallar'));
+}
+
+// ---------------------------------------------------------------- profil oynasi
+// Odamning rasmi yoki ismi bosilsa ochiladi: ro'yxatda rasmi, suhbat tepasida rasmi va ismi, guruhda yozganning ismi. Bazadagi ma'lumot
+// darrov chiqadi, Telegram'dagisi (o'zi haqida yozgani, tug'ilgan kuni, hamma profil rasmlari) ortidan yetib keladi.
+let pr = null;                                    // ochiq oyna: { p, ich, orq, nom, d, tg, keldi, n (nechanchi rasm), katta, orqa: [oldingi profillar], el }
+const PR_IKON = { rasm: 'rasm', fayl: 'fayl', ovoz: 'ovoz', havola: 'havola' };
+function prVaqt(t) {
+  // «bugun 14:20», «kecha 09:05», «12-dekabr 18:30», «12-dekabr 2025»
+  const d = new Date(t * 1000), n = new Date(), k = new Date(n);
+  k.setDate(n.getDate() - 1);
+  if (d.toDateString() === n.toDateString()) return 'bugun ' + vaqt(t);
+  if (d.toDateString() === k.toDateString()) return 'kecha ' + vaqt(t);
+  return d.getFullYear() === n.getFullYear() ? d.getDate() + '-' + OYLAR[d.getMonth()] + ' ' + vaqt(t) : kun(t);
+}
+function prHolat(d) {
+  if (d.peer < 0) return d.members ? 'guruh · ' + son(d.members) + " a'zo" : 'guruh';
+  if (d.udel) return "akkaunti o'chirilgan";
+  if (d.toxtatgan) return "botni to'xtatgan · " + prVaqt(d.toxtatgan);
+  if (d.oxirgi_kirgan) return 'oxirgi marta ' + prVaqt(d.oxirgi_kirgan) + ' da yozgan';
+  return d.suhbat === false ? 'botga yozmagan' : d.first_date ? 'birinchi marta ' + kun(d.first_date) : '';
+}
+function prOl() {
+  // bazadagisi asosiy; rasmlar soni va guruh haqidagi matn faqat Telegram'dan keladi
+  const t = pr.tg || {}, d = Object.assign({}, pr.d);
+  d.rasmlar = t.rasmlar || 0;
+  if (d.peer < 0) d.bio = t.bio || null;
+  return d;
+}
+function profilOch(r) {
+  if (!r || r.peer == null || !S.bot || (pr && pr.d.peer === r.peer)) return;
+  kmYop(); yukYop();
+  const bor = S.suhbat && S.suhbat.peer === r.peer ? S.suhbat : S.qator.find(x => x.peer === r.peer);
+  if (pr) pr.orqa.push([pr.d, pr.tg]);
+  else {
+    const oldin = document.activeElement, nom = h('b'), ich = h('div', { class: 'oynai pri' }), sur = h('i', { class: 'prsur' });
+    const orq = h('button', { type: 'button', class: 'ikon', title: 'Orqaga (Esc)', onclick: () => p._yop() }, ikon('orqaga', 20));
+    const yop = h('button', { type: 'button', class: 'ikon', title: 'Yopish', onclick: profilYop }, ikon('yop', 20));
+    const p = h('div', { class: 'parda prp', onclick: e => { if (e.target === p) profilYop(); } },
+      h('div', { class: 'oyna prof', role: 'dialog', tabIndex: -1 }, h('div', { class: 'prt' }, orq, nom,
+        h('button', { type: 'button', class: 'ikon', title: 'Yana', 'aria-haspopup': 'menu', onclick: e => prMenyu(e.currentTarget) }, ikon('yana', 20)), yop), ich, sur));
+    pr = { p, ich, orq, nom, oldin, orqa: [], el: new Map() };
+    // Esc: avval kattalashgan rasm yig'iladi, keyin oldingi profilga qaytiladi, bo'lmasa oyna yopiladi
+    p._yop = () => {
+      if (pr.katta) { pr.katta = false; prChiz(); return; }
+      if (!pr.orqa.length) { profilYop(); return; }
+      const [d, tg] = pr.orqa.pop();
+      prQoy(d, tg);
+    };
+    p.addEventListener('keydown', e => { if (pr && pr.katta && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); prRasm(e.key === 'ArrowLeft' ? -1 : 1); } });
+    // rasm va ism surilib ketgach tepada ismi qoladi. Surish chizig'i rasm ustida joy olmasin deb o'zimizniki: ingichka, qancha qolganini ko'rsatadi
+    pr.sur = () => {
+      const b = ich.querySelector('.prnom'), H = ich.clientHeight, J = ich.scrollHeight;
+      if (b) p.firstChild.classList.toggle('surilgan', b.getBoundingClientRect().bottom < ich.getBoundingClientRect().top + 46);
+      sur.hidden = J <= H + 1;
+      sur.style.height = Math.max(36, H * H / J - 8) + 'px';
+      sur.style.top = 4 + (H - 8 - Math.max(36, H * H / J - 8)) * (J > H ? ich.scrollTop / (J - H) : 0) + 'px';
+    };
+    ich.addEventListener('scroll', pr.sur);
+    pr.olcham = new ResizeObserver(pr.sur);
+    pr.olcham.observe(ich);
+    pardaOch(p, p.firstChild);
+  }
+  prQoy(Object.assign({}, r, bor || {}), null);
+}
+function profilYop() {
+  if (!pr) return;
+  const o = pr;
+  pr = null;
+  o.olcham.disconnect();
+  pardaYop(o.p); qaytaFokus(o.oldin);
+}
+function prQoy(d, tg) {
+  // shu odamga o'tadi: ma'lum bo'lgani darrov chiziladi, qolgani so'raladi
+  Object.assign(pr, { d, tg, keldi: false, n: 0, katta: false, el: new Map() });
+  pr.orq.hidden = !pr.orqa.length;
+  pr.ich.replaceChildren();
+  pr.ich.scrollTop = 0;
+  pr.p.firstChild.classList.remove('surilgan');
+  prChiz();
+  profilYangila(true);
+}
+async function profilYangila(tgdan) {
+  // tgdan — Telegram'dan ham so'ralsin (oyna ochilganda bir marta)
+  const o = pr, bot = S.bot, peer = o && o.d.peer;
+  if (!o) return;
+  const mos = () => pr === o && S.bot === bot && o.d.peer === peer;
+  const sor = async tg => { try { return await api(`/api/profil?bot=${bot}&peer=${peer}` + (tg ? '&tg=1' : '')); } catch (e) { return { xato: e.message, status: e.status }; } };
+  const d = await sor(false);
+  if (!mos()) return;
+  if (!d.xato) o.d = d; else if (d.status === 404) o.d = Object.assign({ suhbat: false }, o.d);
+  o.keldi = true;
+  prChiz();
+  if (!tgdan || S.holat !== 'tayyor') return;
+  const t = await sor(true);
+  if (!mos()) return;
+  o.tg = t;
+  if (!t.xato) Object.assign(o.d, t);
+  prChiz();
+}
+function prMenyu(tugma) {
+  const d = prOl();
+  kmenyu(tugma, d.suhbat === false ? [d.username && { ik: 'nusxa', t: '@' + d.username + ' dan nusxa olish', fn: () => nusxa('@' + d.username) },
+    { ik: 'nusxa', t: 'ID raqamidan nusxa olish', fn: () => nusxa(String(d.peer)) }] : suhbatBandlar([d], true), true);
+}
+function prRasm(k) {
+  const j = pr.n + k;
+  if (j < 0 || j >= Math.max(1, prOl().rasmlar)) return;
+  pr.n = j; prChiz();
+}
+function prChiz() {
+  // har bo'lak o'z imzosi bilan: ma'lumot kelganda faqat o'zgargani qayta chiziladi, rasm miltillamaydi
+  const d = prOl(), m = d.media || {}, els = [], el = new Map(), nom = ism(d);
+  const qoy = (k, sig, qur) => { const s = JSON.stringify(sig); let e = pr.el.get(k); if (!e || e._sig !== s) { e = qur(); e._sig = s; } el.set(k, e); els.push(e); return e; };
+  qoy('bosh', [d.peer, d.photo_id], () => prBosh(d))._qoy(d);
+  qoy('info', [d.bio, d.username, d.phone, d.lang, d.toliq, d.izoh, d.jildlar, d.suhbat, pr.tg && pr.tg.xato, (S.sanoq || {}).jildlar], () => prInfo(d));
+  const qator = (x, ost) => h('button', { type: 'button', class: 'prq', onclick: () => profilOch(x) }, avatar(x), h('span', null, h('b', null, ism(x)), h('small', null, ost)));
+  const bolim = (sar, ...ich) => h('section', { class: 'prs' }, h('h4', null, sar), ich);
+  if (pr.keldi) {
+    qoy('yoz', [d.n, d.n_in, d.birinchi, d.oxirgi, d.faollik, d.odatda, d.suhbat], () => bolim('Yozishma', prYozishma(d)));
+    const bor = MEDIA.filter(([k]) => m[k]);
+    if (bor.length) qoy('media', m, () => bolim('Rasm va fayllar', h('div', { class: 'prm' }, bor.map(([k, nomi]) =>
+      h('button', { type: 'button', onclick: () => prMediaOch(d, k) }, ikon(PR_IKON[k], 20), h('b', null, son(m[k])), h('span', null, nomi))))));
+    if ((d.guruhlar || []).length) qoy('guruh', d.guruhlar, () => bolim('Bot bilan umumiy guruhlar', d.guruhlar.map(x => qator(x, son(x.n) + ' ta xabar yozgan'))));
+    if ((d.azolar || []).length) qoy('azo', d.azolar, () => bolim("Ko'p yozganlar", d.azolar.map(x => qator(x, [x.username ? '@' + x.username : '', son(x.n) + ' ta xabar'].filter(Boolean).join(' · ')))));
+  }
+  pr.el = el;
+  uygunla(pr.ich, els);
+  pr.nom.textContent = nom;
+  pr.p.firstChild.setAttribute('aria-label', 'Profil: ' + nom);
+  pr.sur();
+}
+function prBosh(d) {
+  // tepasi: orqasida — o'sha rasmning xiralashgani (rasmi yo'qda — o'z rangi). Rasm bosilsa butun eniga ochiladi, boshqa rasmlari ← → bilan ko'riladi
+  const bor = d.peer > 0 && !!d.photo_id, a = avatar(d), fon = h('div', { class: 'prfon' });
+  const av = h('button', { type: 'button', class: 'prav', disabled: !bor, onclick: () => { pr.katta = !pr.katta; prChiz(); } }, a);
+  const seg = h('div', { class: 'prseg' }), nm = h('div', { class: 'prnom' }), am = h('div', { class: 'pram' });
+  const yon = [-1, 1].map(k => h('button', { type: 'button', class: 'ikon prnav' + (k > 0 ? ' ong' : ''), title: k < 0 ? 'Oldingi rasm (←)' : 'Keyingi rasm (→)', onclick: () => prRasm(k) }, ikon(k < 0 ? 'chap' : 'ong', 22)));
+  const e = h('header', { class: 'prb r' + Math.abs(d.peer) % 7 + (bor ? '' : ' rasmsiz') }, fon, h('div', { class: 'prr0' }, av, seg, yon), nm, am);
+  if (bor) { const f = a.querySelector('img').cloneNode(); f.addEventListener('error', () => { f.remove(); e.classList.add('rasmsiz'); }); fon.append(f); }
+  let hozir = -1;
+  e._qoy = d => {
+    const ko = d.rasmlar || 0, tl = (ik, yozuv, izoh, fn, yoniq) => h('button', { type: 'button', class: yoniq ? 'yoniq' : null, title: izoh, 'aria-pressed': yoniq == null ? null : String(!!yoniq), onclick: fn }, ikon(ik, 20), h('span', null, yozuv));
+    e.classList.toggle('katta', !!pr.katta);
+    av.title = !bor ? '' : pr.katta ? 'Rasmni yig\'ish' : 'Rasmni kattalashtirish';
+    if (seg.children.length !== ko) seg.replaceChildren(...Array.from({ length: ko }, () => h('i')));
+    seg.hidden = yon[0].hidden = yon[1].hidden = ko < 2 || !pr.katta;
+    [...seg.children].forEach((x, i) => x.classList.toggle('joriy', i === pr.n));
+    yon[0].disabled = pr.n === 0; yon[1].disabled = pr.n >= ko - 1;
+    const s1 = JSON.stringify([ism(d), d.premium, d.is_bot, prHolat(d)]), s2 = JSON.stringify([d.suhbat, !!d.jim, !!d.qadalgan, d.username, d.udel]);
+    if (nm._sig !== s1) {
+      nm._sig = s1;
+      nm.replaceChildren(h('h3', null, h('span', null, ism(d)), d.premium ? h('i', { title: 'Telegram Premium' }, ikon('yulduz', 17)) : null, d.is_bot ? h('span', { class: 'nishon' }, 'bot') : null), h('p', null, prHolat(d)));
+    }
+    if (am._sig !== s2) {
+      const f = [...am.children].indexOf(document.activeElement);
+      am._sig = s2;
+      am.replaceChildren(...[d.suhbat === false ? null : tl('suhbat', 'Yozish', 'Suhbatini ochish', () => prSuhbat(d)),
+        d.suhbat === false ? null : tl('jim', 'Ovozsiz', d.jim ? 'Ovozini yoqish' : 'Ovozsiz qilish', ev => {
+          if (d.jim) belgiYoz('ovozsiz', [d.peer], 0);
+          else kmenyu(ev.currentTarget, JIMLIK.map(([s, t]) => ({ t, fn: () => belgiYoz('ovozsiz', [d.peer], s ? Math.floor(Date.now() / 1000) + s : 1) })));
+        }, !!d.jim),
+        d.suhbat === false ? null : tl('qada', d.qadalgan ? 'Qadalgan' : 'Qadash', d.qadalgan ? 'Qadashni bekor qilish' : "Ro'yxat boshiga qadash", () => belgiYoz(d.qadalgan ? 'yech' : 'qada', [d.peer]), !!d.qadalgan),
+        d.peer < 0 || d.udel ? null : h('a', Object.assign({ title: "Suhbatdoshni Telegram'da ochish" }, d.username ? { href: 'https://t.me/' + encodeURIComponent(d.username), target: '_blank', rel: 'noopener noreferrer' } : { href: 'tg://user?id=' + d.peer }),
+          ikon('tg', 20), h('span', null, 'Telegram'))].filter(Boolean));
+      am.hidden = !am.children.length;
+      if (f >= 0 && am.children[f]) am.children[f].focus();
+    }
+    if (!bor || hozir === pr.n) return;
+    // tiniq nusxasi kelguncha kichigi (yoki oldingi rasm) turadi
+    const n = hozir = pr.n, img = h('img', { alt: '', class: 'prkat', src: `/api/profil_rasm?bot=${S.bot}&peer=${d.peer}&n=${n}&v=${d.photo_id}` });
+    img.addEventListener('load', () => { if (hozir !== n) return; a.querySelectorAll('.prkat').forEach(x => x.remove()); a.append(img); });
+  };
+  return e;
+}
+function prMatn(t) {
+  // odam o'zi haqida yozgani: havola va @nomlar bosiladi
+  const q = [], re = /(https?:\/\/[^\s<>"]+|(?:t\.me|telegram\.me)\/[^\s<>"]+)|(?<![\w@/.])@([A-Za-z]\w{3,31})/g;
+  let i = 0;
+  for (const m of t.matchAll(re)) {
+    const s = m[1] ? m[1].replace(/[.,;:!?)\]]+$/, '') : m[0];
+    let u;
+    try { u = new URL(m[2] ? 'https://t.me/' + m[2] : /^https?:/.test(s) ? s : 'https://' + s).href; } catch (e) { continue; }
+    q.push(t.slice(i, m.index), h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, s));
+    i = m.index + s.length;
+  }
+  return [...q, t.slice(i)];
+}
+function prInfo(d) {
+  const t = d.toliq || {}, tel = d.phone ? '+' + String(d.phone).replace(/^\+/, '') : '', jl = ((S.sanoq || {}).jildlar || []).filter(j => (d.jildlar || []).includes(j.id)).map(j => j.nom);
+  const ich = (ik, matn, izoh, sinf) => [ikon(ik, 20), h('span', { class: 'prrm' }, h('b', { class: sinf || null }, matn), izoh ? h('small', null, izoh) : null)];
+  const oddiy = (...a) => h('div', { class: 'prr' }, ich(...a));
+  const nus = (matn, ...a) => h('button', { type: 'button', class: 'prr', title: 'Nusxa olish', onclick: () => nusxa(matn) }, ich(...a), h('span', { class: 'prrn' }, ikon('nusxa', 16)));
+  let tug = null;
+  if (t.tugilgan) {
+    const [k, o, y] = t.tugilgan, n = new Date(), bugun = n.getDate() === k && n.getMonth() + 1 === o;
+    const yosh = y ? n.getFullYear() - y - (n.getMonth() + 1 < o || (n.getMonth() + 1 === o && n.getDate() < k) ? 1 : 0) : 0;
+    tug = oddiy('tort', k + '-' + OYLAR[o - 1] + (y ? ' ' + y + ' · ' + yosh + ' yosh' : ''), bugun ? "Tug'ilgan kuni bugun" : "Tug'ilgan kuni");
+  }
+  return h('section', { class: 'prs' },
+    d.username ? nus('@' + d.username, 'ism', '@' + d.username, 'Foydalanuvchi nomi') : null,
+    tel ? nus(tel, 'telefon', tel, 'Telefon') : null,
+    d.bio ? oddiy('malumot', prMatn(d.bio), d.peer > 0 ? "O'zi haqida" : 'Guruh haqida', 'uzun') : null,
+    tug,
+    t.kanal ? (t.kanal.username ? h('a', { class: 'prr', href: 'https://t.me/' + encodeURIComponent(t.kanal.username), target: '_blank', rel: 'noopener noreferrer', title: "Telegram'da ochish" }, ich('kanal', t.kanal.nom, 'Shaxsiy kanali · @' + t.kanal.username))
+      : oddiy('kanal', t.kanal.nom, 'Shaxsiy kanali')) : null,
+    d.lang ? oddiy('til', tilNom(d.lang), "Telegram'ining tili") : null,
+    nus(String(d.peer), 'raqam', String(d.peer), d.peer > 0 ? 'Telegram ID' : 'Guruh ID'),
+    jl.length ? oddiy('jild', jl.join(', '), jl.length > 1 ? 'Jildlari' : 'Jildi') : null,
+    d.suhbat === false ? null : h('button', { type: 'button', class: 'prr' + (d.izoh ? '' : ' yangi'), title: "Izoh faqat shu ilovada ko'rinadi", onclick: () => izohYoz(d) }, ich('qalam', d.izoh || 'Izoh yozish', d.izoh ? 'Sizning izohingiz' : null, 'uzun')),
+    pr.tg && pr.tg.xato ? h('p', { class: 'prx' }, pr.tg.xato) : null);
+}
+function prYozishma(d) {
+  if (!d.n) return h('p', { class: 'prx' }, d.suhbat === false ? "Bu odam botga shaxsiy yozmagan. U guruhda yozgani yoki xabari uzatilgani uchun ma'lum." : "Yozishmasi hali o'qilmagan.");
+  const sn = (qiymat, nom, fn) => h(fn ? 'button' : 'div', fn ? { type: 'button', class: 'prn', title: "Suhbatda shu joyni ko'rsatish", onclick: fn } : { class: 'prn' }, h('b', null, qiymat), h('span', null, nom));
+  const o = d.odatda, soat = n => pad(n) + ':00';
+  return [h('div', { class: 'prnq' }, sn(son(d.n_in), d.peer > 0 ? "o'zi yozgan" : "a'zolar yozgan"), sn(son(d.n - d.n_in), 'bot yozgan'),
+    d.birinchi ? sn(kun(d.birinchi), 'birinchi xabar', () => prSuhbat(d, 'bosh')) : null, d.oxirgi ? sn(katta1(prVaqt(d.oxirgi)), 'oxirgi xabar', () => prSuhbat(d, 'oxir')) : null),
+    d.faollik && d.n > 3 ? prGrafik(d.faollik, d.peer > 0) : null,
+    o ? h('p', { class: 'prod' }, ikon('soat', 16), "Ko'proq " + soat(o[0]) + '–' + soat(o[1]) + ' orasida yozadi') : null];
+}
+function prGrafik(f, odam) {
+  // faollik: har ustunda pastda odam, tepasida bot yozgani; sichqoncha borilsa aniq soni chiqadi
+  const u = f.ustun, eng = Math.max(1, ...u.map(x => x[1] + x[2])), kim = odam ? "O'zi" : "A'zolar", oy = t => OYLAR[new Date(t * 1000).getMonth()];
+  const nom = t => {
+    const a = new Date(t * 1000), b = new Date(a);
+    if (f.birlik === 'kun') return a.getDate() + '-' + oy(t);
+    if (f.birlik === 'oy') return katta1(oy(t)) + ' ' + a.getFullYear();
+    b.setDate(a.getDate() + 6);
+    return a.getDate() + (a.getMonth() === b.getMonth() ? '–' : '-' + oy(t) + ' – ') + b.getDate() + '-' + OYLAR[b.getMonth()];
+  };
+  const tip = h('div', { class: 'dgt', hidden: true }), qism = (sinf, v) => { const e = h('i', { class: sinf }); e.style.height = Math.max(3, Math.round(v / eng * 72)) + 'px'; return e; };
+  const belgi = (sinf, matn) => h('span', null, h('i', { class: sinf }), matn);
+  const korsat = (e, [t, a, b]) => {
+    tip.replaceChildren(h('b', null, nom(t)), belgi('d1', kim + ': ' + son(a)), belgi('d2', 'Bot: ' + son(b)));
+    tip.hidden = false;
+    const q = e.parentNode.getBoundingClientRect(), r = e.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = Math.round(Math.max(0, Math.min(q.width - w, r.left - q.left + r.width / 2 - w / 2))) + 'px';
+  };
+  return h('div', { class: 'prg' }, h('div', { class: 'prgb' }, h('span', null, { kun: 'Kunlar', hafta: 'Haftalar', oy: 'Oylar' }[f.birlik] + " bo'yicha faolligi"), belgi('d1', kim), belgi('d2', 'Bot')),
+    h('div', { class: 'prgu', role: 'list', 'aria-label': 'Yozishma faolligi', onpointerleave: () => { tip.hidden = true; } },
+      u.map(x => h('div', { role: 'listitem', 'aria-label': nom(x[0]) + ': ' + kim.toLowerCase() + ' ' + x[1] + ', bot ' + x[2], onpointerenter: e => korsat(e.currentTarget, x) }, x[2] ? qism('d2', x[2]) : null, x[1] ? qism('d1', x[1]) : null)), tip),
+    h('div', { class: 'prgx' }, h('span', null, nom(u[0][0])), h('span', null, nom(u[u.length - 1][0]))));
+}
+async function prSuhbat(d, joy) {
+  // profildan suhbatning o'ziga: javob yozishga yoki uning birinchi / oxirgi xabariga
+  profilYop();
+  if (S.peer !== d.peer || joy === 'oxir') await suhbatOch(d.peer, undefined, joy === 'oxir');
+  if (S.peer !== d.peer) return;
+  if (joy === 'bosh') try { const j = await api(`/api/sana?bot=${S.bot}&peer=${d.peer}&vaqt=${d.birinchi}`); if (S.peer === d.peer && j.id) xabargaOt(j.id); } catch (e) { xabarBer(e.message); }
+  else if (!joy && $('#matn')) $('#matn').focus();
+}
+async function prMediaOch(d, tur) {
+  profilYop();
+  if (S.peer !== d.peer) await suhbatOch(d.peer);
+  if (S.peer !== d.peer) return;
+  if (!md) mediaAlm();
+  if (md && md.tur !== tur) mediaBolim(tur);
 }
 
 // ---------------------------------------------------------------- xabar ustidagi amallar, suhbat ichida qidirish, sanaga o'tish
@@ -3399,19 +3997,14 @@ function xabarMenyu(e, x) {
     qism ? { ik: 'nusxa', t: 'Tanlangan qismidan nusxa olish', fn: () => nusxa(qism) } : null,
     x.text ? { ik: 'nusxa', t: x.kind ? 'Matnidan nusxa olish' : 'Nusxa olish', fn: () => nusxa(x.text) } : null,
     x.kind === 'contact' && i.phone ? { ik: 'nusxa', t: 'Telefon raqamidan nusxa olish', fn: () => nusxa(i.phone) } : null,
-    x.kind === 'photo' && jonli ? { ik: 'nusxa', t: 'Rasmdan nusxa olish', fn: () => rasmNusxa(x) } : null,
-    fayl && jonli ? { ik: 'yukla', t: x.kind === 'photo' ? 'Rasmni saqlash' : 'Faylni saqlash', fn: () => saqlaFayl(x) } : null,
+    x.kind === 'photo' && ochiladi(x) ? { ik: 'nusxa', t: 'Rasmdan nusxa olish', fn: () => rasmNusxa(x) } : null,
+    fayl && ochiladi(x) ? { ik: 'yukla', t: x.kind === 'photo' ? 'Rasmni saqlash' : 'Faylni saqlash', fn: () => saqlaFayl(x) } : null,
     x.text ? { ik: 'chaqmoq', t: 'Tayyor javob qilib saqlash', fn: () => tayyorOyna(null, { matn: x.text, ent: x.ent }) } : null,
     tanlasa(x) ? { ik: 'tanla', t: 'Tanlash', fn: () => xtanAlmash(x) } : null,
     x.kind === 'sticker' && Array.isArray(i.tp) && jonli ? { ik: 'stiker', t: "Stiker to'plamini qo'shish", fn: () => stikerToplamQosh(x) } : null,
     x.kind === 'poll' && !x.deleted && jonli ? { ik: 'stat', t: 'Natijani yangilash', fn: () => sorovAmal(x, 'yangila') } : null,
     x.kind === 'poll' && x.out && !x.deleted && !i.yopiq && jonli ? { ik: 'taqiq', t: "So'rovnomani yopish", fn: () => sorovAmal(x, 'yop') } : null,
     '-', x.out && !x.deleted && jonli ? { ik: 'chelak', t: "O'chirish", xavfli: true, fn: () => xabarOchir(x) } : null]);
-}
-function saqlaFayl(x) {
-  const kg = { photo: ['rasm_', '.jpg'], video: ['video_', '.mp4'], gif: ['gif_', '.mp4'], round: ['video_', '.mp4'], voice: ['ovoz_', '.ogg'], audio: ['audio_', '.mp3'] }[x.kind] || ['fayl_', ''];
-  const a = h('a', { href: faylUrl(x), download: (x.info || {}).name || kg[0] + x.id + kg[1] });
-  document.body.append(a); a.click(); a.remove();
 }
 async function rasmNusxa(x) {
   try {
@@ -4586,7 +5179,7 @@ async function eksportOch() {
   if (!tur) return;
   const a = h('a', { href: `/api/eksport?bot=${bot}&peer=${peer}&tur=${tur}`, download: '' });
   document.body.append(a); a.click(); a.remove();
-  xabarBer('Fayl «Yuklamalar» papkasiga tushadi.', 3500);
+  xabarBer('Fayl «Yuklanmalar» papkasiga tushadi.', 3500);
 }
 // ---------------------------------------------------------------- belgilar zaxirasi
 const ZAXIRA_HAJM = 16 * 1048576;
@@ -4656,6 +5249,187 @@ async function zaxiraYubor() {
     faylQosh([fayl]);
   } catch (e) { xabarBer(e instanceof TypeError ? "Ilova bilan aloqa yo'q." : e.message); }
 }
+// ---------------------------------------------------------------- tarix fayli: hamma yozishmalarni boshqa kompyuterga o'tkazish
+// Bir kompyuterda o'qilgan eski xabarlar bitta faylga saqlanadi, boshqasida shu fayl ochiladi: qaytadan o'qilmaydi, ilova faqat undan keyin
+// kelgan xabarlarni so'raydi. Ishning o'zini ichki qism fonda bajaradi (tarix.py) — oynacha yopilsa ham davom etadi.
+const TARIX_KENG = '.bottarix';
+let tx = null, txKuz = false;                     // ochiq oynacha; fondagi ish kuzatilyaptimi
+const txKun = t => { const d = new Date(t * 1000); return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear(); };
+const txNom = b => (b.username ? '@' + b.username : b.nom || b.ism || 'Bot ' + b.id);
+const txAyt = d => api('/api/tarix', d);
+function txOyna(sarlavha) {
+  // _qoy(ichi, tugmalari, fokus) — oynachaning mazmuni almashadi; _yopildi — yopilganda bajariladigan ish
+  if (tx) tx._yop();
+  const oldin = document.activeElement, ich = h('div', { class: 'oynai' }), tg = h('div', { class: 'oynat' }), sar = h('h3', null, sarlavha);
+  const p = h('div', { class: 'parda txp', onclick: e => { if (e.target === p) p._yop(); } }, h('div', { class: 'oyna keng', role: 'dialog', 'aria-label': sarlavha }, sar, ich, tg));
+  p._qoy = (els, tugmalar, fokus) => {
+    ich.replaceChildren(...[].concat(els).filter(Boolean));
+    tg.replaceChildren(...tugmalar.filter(Boolean).map(([t, fn, c]) => h('button', { type: 'button', class: 'tugma ' + (c || ''), onclick: fn }, t)));
+    p._hol = null;
+    const f = fokus || tg.querySelector('.asosiy:not(:disabled)') || tg.lastChild;
+    if (f && tx === p && p.contains(document.activeElement) === false) f.focus({ preventScroll: true });
+    pardaQara();
+  };
+  p._sar = t => { sar.textContent = t; };
+  p._yop = () => { if (tx === p) tx = null; pardaYop(p); qaytaFokus(oldin); if (p._yopildi) p._yopildi(); };
+  tx = p;
+  pardaOch(p);
+  return p;
+}
+const txXato = (p, matn, qayta) => p._qoy([h('div', { class: 'txk' }, h('span', { class: 'txb xavf' }, ikon('yop', 30)), h('b', null, "Bo'lmadi"), h('span', null, matn))], [['Yopish', p._yop], qayta ? ['Qaytadan', qayta, 'asosiy'] : null]);
+function txJarayon(p, j) {
+  // ketayotgan ish: katta foiz, ostida hozir nima qilinayotgani
+  if (!p._hol) {
+    const hl = halqa(), f = h('b', { class: 'txf' }), m = h('span', { class: 'txm', role: 'status' });
+    p._qoy([h('div', { class: 'txk' }, h('div', { class: 'txh' }, hl, f), h('b', null, j.ish === 'saqla' ? 'Faylga saqlanyapti' : j.ish === 'oqi' ? "Fayl ko'rib chiqilyapti" : "Tarix qo'shilyapti"), m),
+      j.ish === 'oqi' ? null : h('p', { class: 'sizoh txo' }, "Bu oynachani yopsangiz ham davom etadi, tugagach xabar beriladi.")],
+    [j.ish === 'saqla' ? ['Bekor qilish', () => txAyt({ amal: 'bekor' }).catch(() => {})] : null, ['Yopish', p._yop]]);
+    p._hol = { hl, f, m };
+  }
+  p._hol.hl._qoy(j.foiz / 100);
+  p._hol.f.textContent = j.foiz + '%';
+  if (p._hol.m.textContent !== j.matn) p._hol.m.textContent = j.matn || '';
+}
+function txTugadi(p, j) {
+  if (j.hol === 'bekor') { p._yop(); xabarBer('Saqlash bekor qilindi.', 2500); return; }
+  if (j.hol === 'xato') { txXato(p, j.xato, j.ish === 'saqla' ? tarixSaqla : tarixOch); return; }
+  const qadam = (...q) => h('ol', { class: 'txq' }, q.map(x => h('li', null, x)));
+  if (j.ish === 'saqla') {
+    p._sar('Tarix fayli tayyor');
+    p._qoy([h('div', { class: 'txk' }, h('span', { class: 'txb' }, ikon('belgi', 30)), h('b', { class: 'txn' }, j.nom), h('span', null, hajm(j.hajm) + ' · ' + yukPapka(j.yol))),
+      h('div', { class: 'txs' }, h('b', null, 'Boshqa kompyuterda ochish'),
+        qadam("Faylni o'sha kompyuterga o'tkazing: fleshka bilan yoki Telegram'dagi «Saqlangan xabarlar» orqali.",
+          'U yerda Bot oynasini oching, tepadagi «⋯» menyusidan «Tarix faylini ochish…» ni tanlang.',
+          "Shu botning tokenini bir marta kiriting. Ilova faqat fayl saqlangandan keyin kelgan xabarlarni o'qiydi.")),
+      h('p', { class: 'sizoh' }, "U yerdagi Bot oynasi 2.9 yoki undan yangi bo'lishi kerak. Fayldagi yozishmalar parol bilan yopilmagan, boshqalarga bermang.")],
+    [['Yopish', p._yop], ["Papkada ko'rsatish", () => txAyt({ amal: 'papka' }).catch(e => xabarBer(e.message)), 'asosiy']]);
+    return;
+  }
+  const r = j.natija || [], tk = r.filter(b => b.token), jami = r.reduce((n, b) => n + b.xabar, 0);
+  p._sar('Tarix ochildi');
+  p._qoy([h('div', { class: 'txk' }, h('span', { class: 'txb' }, ikon('belgi', 30)), h('b', null, jami ? son(jami) + " ta xabar qo'shildi" : "Yangi xabar yo'q ekan"), h('span', null, jami ? "Endi ularni qaytadan o'qish shart emas." : "Fayldagi hamma xabar bu kompyuterda ham bor.")),
+    h('div', { class: 'txr' }, r.map(b => h('div', { class: 'txq1' }, txAva(b), h('div', { class: 'txi' }, h('b', null, b.ism || txNom(b)), h('span', null, [b.username ? '@' + b.username : null, '+' + son(b.xabar) + ' xabar', b.odam ? '+' + son(b.odam) + ' kishi' : null].filter(Boolean).join(' · '))),
+      b.token ? h('button', { type: 'button', class: 'tugma kichik', onclick: () => { p._yop(); kirishChiz(b); } }, 'Token kiritish') : null))),
+    tk.length ? h('p', { class: 'sizoh' }, "Yozishmalarni hozirning o'zida ko'rish mumkin. Yangi xabarlar kelishi va javob yozish uchun bot tokenini bir marta kiriting.") : null],
+  [['Yopish', p._yop, tk.length ? '' : 'asosiy']]);
+}
+async function txKuzat() {
+  // fondagi ish qanchaga keldi: oynacha ochiq bo'lsa — unda, yopilgan bo'lsa tugagani xabarnomada aytiladi
+  if (txKuz) return;
+  txKuz = true;
+  let j = null, xatolar = 0;
+  try {
+    while (xatolar < 20) {
+      try { j = (await api('/api/tarix?hol=1')).ish; xatolar = 0; } catch (e) { xatolar++; await kut(1000); continue; }
+      if (!j || j.hol !== 'ketyapti') break;
+      if (tx) txJarayon(tx, j);
+      await kut(300);
+    }
+  } finally { txKuz = false; }
+  if (!j || j.hol === 'ketyapti') return;
+  txAyt({ amal: 'yop' }).catch(() => {});
+  if (j.hol === 'tayyor' && j.ish === 'saqla') try { localStorage.setItem('tarixsaqlandi', Math.floor(Date.now() / 1000)); } catch (e) { /* muhim emas */ }
+  if (j.hol === 'tayyor' && j.ish === 'och') {
+    // yangi paydo bo'lgan bot darrov ochiladi, borining ro'yxati yangilanadi
+    const y = (j.natija || []).find(b => b.yangi);
+    if (y) localStorage.setItem('bot', y.bot);
+    await boshla();
+  }
+  if (tx) txTugadi(tx, j);
+  else if (j.hol === 'tayyor') xabarBer(j.ish === 'saqla' ? [h('b', null, j.nom), h('small', null, 'Tarix fayli tayyor: ' + yukPapka(j.yol))] : "Tarix ochildi: yozishmalar qo'shildi.", 9000,
+    j.ish === 'saqla' ? [["Papkada ko'rsatish", () => api('/api/tarix', { amal: 'papka', yol: j.yol }).catch(e => xabarBer(e.message))]] : null);
+  else if (j.hol === 'xato') xabarBer((j.ish === 'saqla' ? 'Tarix saqlanmadi. ' : 'Tarix ochilmadi. ') + j.xato, 9000);
+}
+// botning belgisi hamma joyda tepadagidek bir xil rangda
+const txAva = b => { const a = avatar({ peer: b.id || b.bot, first_name: b.nom || b.ism || b.username, photo_id: b.foto }); a.classList.replace([...a.classList].find(x => /^r\d$/.test(x)), 'r3'); if (b.foto) a.querySelector('img').src = `/api/avatar?bot=${b.id}&peer=${b.id}&v=${b.foto}`; return a; };
+function txQator(b, belgili, izoh, ozgardi) {
+  // bitta bot: belgilash, nomi, nechta xabar va odam, qaysi kundan qaysi kungacha
+  const c = h('input', { type: 'checkbox', checked: belgili, value: String(b.id), onchange: ozgardi });
+  return h('label', { class: 'txq1' }, c, txAva(b), h('div', { class: 'txi' }, h('b', null, b.nom || b.ism || txNom(b)),
+    h('span', null, [b.username ? '@' + b.username : null, son(b.xabar) + ' xabar', son(b.odam) + ' kishi'].filter(Boolean).join(' · ')),
+    b.dan ? h('span', null, txKun(b.dan) + ' – ' + txKun(b.gacha)) : null, izoh));
+}
+async function tarixSaqla() {
+  const p = txOyna('Tarixni faylga saqlash');
+  let d;
+  try { d = await txAyt(); } catch (e) { p._yop(); xabarBer(e.message); return; }
+  if (tx !== p) return;
+  if (d.ish && d.ish.hol === 'ketyapti') { txJarayon(p, d.ish); txKuzat(); return; }
+  const bor = d.botlar.filter(b => b.xabar), katak = (matn, izoh, belgili) => { const c = h('input', { type: 'checkbox', checked: belgili, onchange: hisob });
+    return [h('label', { class: 'katak' }, c, h('span', null, h('b', null, matn), h('small', null, izoh))), c]; };
+  if (!bor.length) { txXato(p, "Hali saqlaydigan yozishma yo'q."); return; }
+  const jami = k => bor.reduce((n, b) => n + b[k], 0), xl = h('p', { class: 'sizoh' });
+  const [rq, rasm] = katak('Odamlarning profil rasmlari', hajm(jami('rasm')) || "Hozircha yo'q", true);
+  const [fq, fayl] = katak("Ochib ko'rilgan rasm va fayllar", (hajm(jami('fayl')) || "Hozircha yo'q") + ". Belgilanmasa, kerak bo'lganda Telegram'dan qayta yuklanadi.", false);
+  const els = bor.map(b => txQator(b, true, b.qoldi ? h('span', { class: 'txo1' }, 'Yana ' + son(b.qoldi) + " ta eskirog'i hali o'qilmagan. Faylga o'qilganlari tushadi, qolganini keyin ikkala kompyuterda ham o'qisa bo'ladi.") : null, hisob));
+  const tanlangan = () => bor.filter((b, i) => els[i].querySelector('input').checked);
+  const saqla = async () => {
+    const r = tanlangan();
+    if (!r.length) return;
+    txJarayon(p, { ish: 'saqla', foiz: 0, matn: '' });
+    try { await txAyt({ amal: 'saqla', botlar: r.map(b => b.id), rasm: rasm.checked, fayl: fayl.checked }); } catch (e) { txXato(p, e.message, tarixSaqla); return; }
+    txKuzat();
+  };
+  function hisob() {
+    const r = tanlangan(), n = r.reduce((s, b) => s + b.xabar * 70 + b.odam * 60 + (rasm.checked ? b.rasm : 0) + (fayl.checked ? b.fayl : 0), 0), t = p.querySelector('.oynat .asosiy');
+    xl.replaceChildren(r.length ? 'Fayl taxminan ' + hajm(Math.max(n, 20480)) + " bo'ladi va shu papkaga tushadi: " : 'Kamida bitta botni belgilang.', r.length ? h('b', null, yukPapka(d.papka + '\\x')) : '');
+    if (t) t.disabled = !r.length;
+  }
+  p._qoy([h('p', null, "Hamma yozishmalar bitta faylga yoziladi. Uni boshqa kompyuterdagi Bot oynasida ochsangiz, eski xabarlar qaytadan o'qilmaydi va botga ortiqcha yuk tushmaydi."),
+    h('div', { class: 'txr' }, els), rq, fq, xl], [['Bekor qilish', p._yop], ['Saqlash', saqla, 'asosiy']]);
+  hisob();
+}
+function tarixOch() {
+  // 1) fayl tanlanadi yoki oynachaga tashlanadi  2) ichida nima borligi ko'rsatiladi  3) rozilik bo'lsa qo'shiladi
+  const p = txOyna('Tarix faylini ochish');
+  p._tashla = f => txOqi(p, f);
+  p._qoy([h('p', null, "Boshqa kompyuterdagi Bot oynasida «Tarixni faylga saqlash» orqali olingan faylni tanlang."),
+    h('button', { type: 'button', class: 'txj', onclick: () => txTanla(p) }, ikon('tarix', 30), h('b', null, 'Faylni shu yerga tashlang'), h('span', null, 'yoki bosib tanlang (' + TARIX_KENG + ')')),
+    h('p', { class: 'sizoh' }, "Hech narsa o'chmaydi: fayldagi yozishmalar shu kompyuterdagilarga qo'shiladi, takrorlari o'tkazib yuboriladi.")], [['Bekor qilish', p._yop]], null);
+  p.querySelector('.txj').focus({ preventScroll: true });
+}
+function txTanla(p) {
+  const q = h('input', { type: 'file', accept: TARIX_KENG, class: 'yashirin', 'aria-hidden': 'true', tabIndex: -1, onchange: () => { const f = q.files[0]; q.remove(); if (f) txOqi(p, f); } });
+  q.addEventListener('cancel', () => q.remove());
+  document.body.append(q); q.click();
+}
+async function txOqi(p, f) {
+  // fayl ichki qismga beriladi va ichida nima borligi so'raladi
+  if (tx !== p || p._oqi) return;
+  if (!f.name.toLowerCase().endsWith(TARIX_KENG)) { txXato(p, '«' + f.name + '» tarix fayli emas. Nomi «' + TARIX_KENG + '» bilan tugaydigan faylni tanlang.', tarixOch); return; }
+  const x = p._oqi = new XMLHttpRequest();
+  p._yopildi = () => x.abort();
+  txJarayon(p, { ish: 'oqi', foiz: 0, matn: f.name + ' · ' + hajm(f.size) });
+  x.open('POST', '/api/tarix_yukla?hajm=' + f.size);
+  x.setRequestHeader('X-Bot-Oyna', '1');
+  x.setRequestHeader('Content-Type', 'application/octet-stream');
+  x.responseType = 'json';
+  x.upload.onprogress = e => { if (p._hol) txJarayon(p, { ish: 'oqi', foiz: Math.floor(e.loaded / Math.max(1, f.size) * 99), matn: f.name + ' · ' + hajm(f.size) }); };
+  x.onloadend = () => {
+    p._oqi = null; p._yopildi = null;
+    if (tx !== p) { if (x.status === 200 && x.response) txAyt({ amal: 'tashla', kalit: x.response.kalit }).catch(() => {}); return; }
+    if (x.status === 200 && x.response) txKorsat(p, x.response, f);
+    else txXato(p, (x.response && x.response.xato) || "Faylni o'qib bo'lmadi.", tarixOch);
+  };
+  x.send(f);
+}
+function txKorsat(p, d, f) {
+  let olindi = false;
+  p._tashla = null;
+  p._yopildi = () => { if (!olindi) txAyt({ amal: 'tashla', kalit: d.kalit }).catch(() => {}); };
+  const els = d.botlar.map(b => txQator(b, true, h('span', { class: 'txo1' }, b.bor == null ? "Bu kompyuterda yo'q: yangi bot bo'lib qo'shiladi" : 'Bu kompyuterda ' + son(b.bor) + " ta xabari bor: faqat yo'qlari qo'shiladi"), hisob));
+  const tanlangan = () => d.botlar.filter((b, i) => els[i].querySelector('input').checked);
+  function hisob() { const t = p.querySelector('.oynat .asosiy'); if (t) t.disabled = !tanlangan().length; }
+  const och = async () => {
+    const r = tanlangan();
+    if (!r.length) return;
+    olindi = true;
+    txJarayon(p, { ish: 'och', foiz: 0, matn: 'Fayl tekshirilyapti' });
+    try { await txAyt({ amal: 'och', kalit: d.kalit, botlar: r.map(b => b.id) }); } catch (e) { txXato(p, e.message, tarixOch); return; }
+    txKuzat();
+  };
+  p._qoy([h('p', null, h('b', null, f.name), ' · ' + hajm(d.hajm) + (d.yaratildi ? ' · ' + toliqSana(d.yaratildi) + ' da saqlangan' : '')), h('div', { class: 'txr' }, els)], [['Bekor qilish', p._yop], ["Yozishmalarni qo'shish", och, 'asosiy']]);
+}
 // ---------------------------------------------------------------- sozlamalar
 function sozlamaOch() {
   if ($('#sozq')) return;
@@ -4698,11 +5472,18 @@ function sozChiz(ich) {
         : "Odam yozgan xabarda siz kiritgan so'zlardan biri uchrasa, suhbat «Kuzatuv» bo'limiga tushadi. Hozircha so'z kiritilmagan."),
       h('div', { class: 'sqator' }, h('button', { type: 'button', class: 'tugma', id: 'kzt', onclick: kuzatOch }, bs.kuzat.length ? "So'zlarni o'zgartirish…" : "So'z qo'shish…")),
       qobiq && bs.kuzat.length ? katak("So'z uchrasa bildirishnoma chiqsin", "Bildirishnomalar o'chiq bo'lsa ham chiqadi.", !!bs.kuzat_bildir, v => bsozYoz('kuzat_bildir', v ? 1 : 0)) : null)];
+  const txv = Number(localStorage.getItem('tarixsaqlandi'));
+  if (S.bot) botB.push(bolim('Yozishmalar tarixi',
+    h('p', { class: 'sizoh ust' }, "Hamma botlarning o'qilgan yozishmalari bitta faylga saqlanadi. Boshqa kompyuterda shu fayl ochilsa, eski xabarlar qaytadan o'qilmaydi."),
+    h('div', { class: 'sqator' },
+      h('button', { type: 'button', class: 'tugma', id: 'txs', onclick: tarixSaqla }, 'Faylga saqlash…'),
+      h('button', { type: 'button', class: 'tugma', id: 'txo', onclick: tarixOch }, 'Tarix faylini ochish…')),
+    txv ? h('p', { class: 'sizoh' }, 'Oxirgi marta saqlangan: ' + toliqSana(txv) + '.') : null));
   if (S.bot) botB.push(bolim('Belgilar zaxirasi',
     h('p', { class: 'sizoh ust' }, "Qadalgan, arxivlangan va ovozsiz suhbatlar, izohlar, jildlar, tayyor javoblar va kuzatuv so'zlari bitta faylga yoziladi"
       + (S.botlar.length > 1 ? ' (hamma botlarniki)' : '') + '. Xabarlarning o\'zi bu faylga kirmaydi.'),
     h('div', { class: 'sqator' },
-      h('a', { class: 'tugma', id: 'zxs', href: '/api/zaxira', download: '', onclick: () => xabarBer('Zaxira fayli «Yuklamalar» papkasiga tushadi.', 3500) }, 'Faylga saqlash'),
+      h('a', { class: 'tugma', id: 'zxs', href: '/api/zaxira', download: '', onclick: () => xabarBer('Zaxira fayli «Yuklanmalar» papkasiga tushadi.', 3500) }, 'Faylga saqlash'),
       h('button', { type: 'button', class: 'tugma', id: 'zxt', onclick: zaxiraTanla }, 'Fayldan tiklash…'),
       h('button', { type: 'button', class: 'tugma', id: 'zxy', disabled: !$('#matn'), title: $('#matn') ? null : 'Avval zaxira yuboriladigan suhbatni oching', onclick: zaxiraYubor }, 'Ochiq suhbatga yuborish…')),
     h('p', { class: 'sizoh' }, "Tiklash hech narsani o'chirmaydi: fayldagi belgilar hozirgilariga qo'shiladi. Zaxirani Telegram'da saqlash uchun o'zingiz bilan yozishmani ochib, «Ochiq suhbatga yuborish» ni bosing.")));
@@ -4794,15 +5575,12 @@ const TUGMALAR = [
     [['Ctrl 1…8'], "Bo'lim yoki jildga o'tish"],
     [['Ctrl 9'], 'Arxiv'],
     [['Ctrl Shift ↓', 'Ctrl Shift ↑'], "Keyingi va oldingi bo'lim"],
+    [['Ctrl P'], 'Ochiq suhbatdagi odamning profili'],
     [['Ctrl R'], "O'qilgan deb belgilash"],
     [['Ctrl \\'], 'Suhbat menyusi']]],
-  ['Bir nechta xabar', [
-    [['Ctrl bosish'], 'Xabarni tanlash (yana bosilsa — tanlovdan chiqadi)'],
-    [['Shift bosish'], 'Oradagi xabarlarning hammasini tanlash'],
-    [['Ctrl C'], 'Tanlanganlar matnidan nusxa'],
-    [['Delete'], "Tanlanganlarni o'chirish"]]],
   ['Qidirish', [
     [['Ctrl G'], 'Ochiq suhbatdagi rasm, fayl, ovoz va havolalar'],
+    [['Ctrl J'], 'Kompyuterga yuklangan fayllar'],
     [['Ctrl F'], 'Ochiq suhbat ichida'],
     [['Ctrl K'], 'Hamma suhbatlarda (Enter — birinchisini ochish)']]],
   ['Xabar yozish', [
@@ -4818,6 +5596,11 @@ const TUGMALAR = [
     [['Ctrl Z', 'Ctrl Y'], 'Yozganini bekor qilish va qaytarish'],
     [['PgUp', 'PgDn'], 'Yozishmani surish'],
     [['Alt Enter'], "Eng oxirgi xabarga o'tish"]]],
+  ['Bir nechta xabar', [
+    [['Ctrl bosish'], 'Xabarni tanlash (yana bosilsa — tanlovdan chiqadi)'],
+    [['Shift bosish'], 'Oradagi xabarlarning hammasini tanlash'],
+    [['Ctrl C'], 'Tanlanganlar matnidan nusxa'],
+    [['Delete'], "Tanlanganlarni o'chirish"]]],
   ['Matnni bezash (avval belgilab olinadi)', [
     [['Ctrl B'], 'Qalin'],
     [['Ctrl I'], 'Qiya'],
@@ -4967,9 +5750,10 @@ function orqaga() {
   // Esc: har bosishda eng ustki bitta narsa yopiladi, hech narsa qolmasa — suhbatning o'zi
   const pl = document.querySelectorAll('.parda'), m = $('#matn');
   if (km) { kmYop(true); return; }
+  if (yukP && !pl.length) { yukYop(true); return; }
   if (pl.length) { const p = pl[pl.length - 1]; if (p._yop) p._yop(); else pardaYop(p); return; }
   if (tjOchiq()) { tjYop(true); return; }
-  if (!$('#suhbat')) { const b = $('.kartochka .tugma:not(.asosiy)'); if (b) b.click(); return; }       // «Bot qo'shish» sahifasi
+  if (!$('#suhbat')) { const b = $('.kartochka > .tugma:not(.asosiy)'); if (b) b.click(); return; }       // «Bot qo'shish» sahifasi
   if (S.tanlov) { tanlovYop(); return; }
   if (S.xtanlov) { xtanYop(); return; }
   if ($('#izla')) { $('#izla')._yop(); return; }
@@ -4987,7 +5771,7 @@ function orqaga() {
 }
 function korTugma(kr, e, ctrl) {
   const v = kr.querySelector('video'), k = e.key, c = e.code;
-  if (ctrl && c === 'KeyS') { kr.querySelector('a[download]').click(); return true; }
+  if (ctrl && c === 'KeyS') { kr._saqla(); return true; }
   if (ctrl && c === 'KeyC' && window.getSelection().isCollapsed) { if (kr._x().kind === 'photo') rasmNusxa(kr._x()); return true; }
   if (ctrl || e.altKey || e.target.tagName === 'VIDEO') return false;                 // pleyerning o'z tugmalari qoladi
   if (k === 'ArrowLeft' || k === 'ArrowRight') { kr._ot(k === 'ArrowLeft' ? -1 : 1); return true; }
@@ -5027,6 +5811,8 @@ function tugma(e) {
     if (c === 'KeyF' && S.peer != null) return bajar(izlaOch);
     if (c === 'KeyF' || c === 'KeyK') return bajar(qidirOch);
     if (c === 'KeyG') { if (S.peer != null) bajar(mediaAlm); return true; }
+    if (c === 'KeyJ') return bajar(yukOch);
+    if (c === 'KeyP') { if (S.peer != null) bajar(profilOch, S.suhbat || { peer: S.peer }); return true; }
     if (c === 'KeyR') { oqildiQil(); return true; }
     if (c === 'Backslash' || c === 'IntlBackslash') { if (km) kmYop(true); else menyuKlav(); return true; }
     if (c === 'KeyO') { if (m && !S.tahrir) bajar(() => $('#faylq').click()); return true; }

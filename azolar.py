@@ -130,6 +130,7 @@ def main():
         with open(a.fayl, encoding="utf-8-sig", errors="replace") as f:
             matn = f.read()
     b = Baza(yol)
+    b.c.yol = None              # yozuvlarni asosiy faylga ko'chirish — ilovaning ishi: u ham ochiq bo'lsa ikki dastur baravar ko'chirmasin
     try:
         oldin = b.c.execute("SELECT COUNT(*) FROM dialogs WHERE peer>0").fetchone()[0]
         yangi, qabul, tashlandi = b.azolar_yoz(qatorlar(matn))

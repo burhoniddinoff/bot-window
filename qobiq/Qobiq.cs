@@ -1115,29 +1115,31 @@ class Oyna : Form
         base.OnFormClosing(e);
     }
 
-    // Foydalanuvchi ilovadan chiqyapti: fayl yuborilayotgan bo'lsa avval so'raladi — jimgina yuborilmay qolmasin
+    // Foydalanuvchi ilovadan chiqyapti: fayl yuborilayotgan yoki yuklab olinayotgan bo'lsa avval so'raladi — jimgina uzilib qolmasin
     async void ChiqSora()
     {
         if (chiqyapti || chiqSoralyapti) return;
         chiqSoralyapti = true;
-        long n = 0;
+        long n = 0, y = 0;
         try
         {
             using (var cts = new CancellationTokenSource(2000))
             {
                 var r = await dv.Http.GetAsync("/api/holat", cts.Token);
-                n = Son(js.Deserialize<Dictionary<string, object>>(await r.Content.ReadAsStringAsync()), "yuk");
+                var d = js.Deserialize<Dictionary<string, object>>(await r.Content.ReadAsStringAsync());
+                n = Son(d, "yuk"); y = Son(d, "olish");
             }
         }
         catch (Exception) { }           // ichki qism javob bermasa so'raladigan narsa ham yo'q
         try
         {
-            if ((n > 0 || band) && !chiqyapti)
+            if ((n > 0 || y > 0 || band) && !chiqyapti)
             {
-                if (sinov) { Jurnal.Yoz("chiqishdan oldin so'raldi: " + (n > 0 ? n.ToString() : "band")); return; }
+                if (sinov) { Jurnal.Yoz("chiqishdan oldin so'raldi: " + (n > 0 ? n.ToString() : band ? "band" : "olish " + y)); return; }
                 string s = n > 0 ? "Hozir fayl yuborilyapti: ilovadan chiqsangiz, yuborilmay qoladi."
-                    : "Yuborilmagan ovozli xabar, dumaloq video yoki saqlanmagan tahrir bor: ilovadan chiqsangiz, yo'qoladi.";
-                if (n > 0 && soz.Bool("fonda", true)) s += "\nOynani \u00abX\u00bb bilan yopsangiz, yuborish fonda davom etadi.";
+                    : band ? "Yuborilmagan ovozli xabar, dumaloq video yoki saqlanmagan tahrir bor: ilovadan chiqsangiz, yo'qoladi."
+                    : "Hozir fayl yuklab olinyapti: ilovadan chiqsangiz, yuklanmay qoladi.";
+                if ((n > 0 || !band) && soz.Bool("fonda", true)) s += "\nOynani \u00abX\u00bb bilan yopsangiz, " + (n > 0 ? "yuborish" : "yuklash") + " fonda davom etadi.";
                 if (MessageBox.Show(s + "\n\nBaribir chiqilsinmi?", "Bot oynasi", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                                     MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             }

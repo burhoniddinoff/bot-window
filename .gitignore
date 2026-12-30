@@ -4,7 +4,8 @@
 api.txt
 sozlama.json
 *.session
-*.session-journal
+*.session-*
+*.bottarix
 *.db
 *.db-wal
 *.db-shm

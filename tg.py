@@ -7,6 +7,9 @@ botlarga ochiq, shaxsiy chat va oddiy guruh xabarlari esa bitta umumiy tartibda
 raqamlanadi. Shuning uchun xabarlar id bo'yicha tepadan pastga o'qib chiqiladi va
 har biridan suhbatdosh aniqlanadi.
 
+Eski xabarlar asosan TEZKOR yo'l bilan olinadi — hodisalar tarixi bo'yicha (farq.py, 30.12.2026): so'rovda ≈100 ta xabar va
+pastdagi limitga kirmaydi. Pastdagi yo'l — zaxira: tezkori yetmaydigan juda eski xabarlar va bo'sh qolgan raqamlar uchun.
+
 Sinab aniqlangan (23.12.2026):
 - bitta so'rovga 200 tagacha id (ortig'i kesiladi); parallel so'rovlar darrov FLOOD beradi;
 - KATTA botda eski xabarlarni o'qishga Telegram kichik limit beradi: taxminan 200 ta xabar /
@@ -30,12 +33,18 @@ import os
 import re
 import secrets
 import shutil
+import sqlite3
+import sys
 import time
 from types import SimpleNamespace
 
 from telethon import TelegramClient, errors, events, functions, types, utils
+from telethon.sessions import SQLiteSession
 
 import baza as B
+import farq
+import profil
+import yuklash
 from baza import Baza, TokenKerak, Xato
 
 log = logging.getLogger("botoyna")
@@ -48,8 +57,8 @@ TEZLIK = 2.0                      # eski xabarlarni o'qish tezligi, xabar/s (o'l
 CHELAK = 100                      # kutmasdan, birdaniga o'qish mumkin bo'lgan xabarlar soni
 TIN = 300                         # FLOOD dan keyin eski xabarlarni o'qish shuncha soniya to'xtaydi
 FLOOD_QOSH = 5                    # Telegram so'ragan kutishga qo'shiladigan zaxira, s
-CHUQURLIK = 5000                  # katta botda o'zi o'qiladigan oxirgi id lar soni
-YANA = 50000                      # «yana o'qish» buyrug'i shuncha id qo'shadi
+CHUQURLIK = 20000                 # katta botda o'zi o'qiladigan oxirgi id lar soni (tezkor yo'lda ≈5 daqiqa)
+YANA = 100000                     # «yana o'qish» buyrug'i shuncha id qo'shadi (tezkor yo'lda ≈20 daqiqa)
 ORALIQ = 0.25                     # istalgan ikki so'rov orasidagi eng kam tanaffus, s
 SOROV_KUT = 60                    # o'qishdagi bitta so'rovning javobi shuncha kutiladi, s; o'tsa aloqa uzilgan deb qayta uriniladi
 ALOQA_TIN = 5.0                   # aloqa xatosidan keyin shu so'rovga qayta urinishgacha, s
@@ -179,6 +188,23 @@ def _navbat_tozala(sender):
             del p[k]
     except Exception:                       # Telethon'ning ichki tuzilishi o'zgargan bo'lsa — tozalashsiz ham ishlayveradi
         log.debug("Telethon navbatini tozalab bo'lmadi", exc_info=True)
+
+
+class _Sessiya(SQLiteSession):
+    """Telethon sessiyasi: ulanish kaliti va hodisalar holati. Telethon uni har daqiqada asosiy oqimda saqlaydi, odatdagi jurnalda esa bitta
+    saqlash diskni bir necha marta kutadi — disk band payt ilova har daqiqada qotib-qotib qolardi. WAL da kutilmaydi
+    (30.12.2026, bir xil band diskda: 312 ms o'rniga 0,4 ms)."""
+
+    def _cursor(self):
+        yangi = self._conn is None
+        q = super()._cursor()
+        if yangi and self.filename != ":memory:":
+            try:
+                q.execute("PRAGMA journal_mode=WAL")
+                q.execute("PRAGMA synchronous=NORMAL")
+            except sqlite3.OperationalError as e:           # fayl band: eskicha ham ishlayveradi
+                log.debug("sessiya jurnali almashmadi: %r", e)
+        return q
 
 
 def _chegarala(c):
@@ -689,8 +715,9 @@ def _ochir(*yollar):
                 pass
 
 
-class Bot:
-    """Bitta bot: ulanish, o'qish (skan), jonli yangilanish, yuborish, fayllar."""
+class Bot(farq.Farq, yuklash.Yuklash, profil.Profil):
+    """Bitta bot: ulanish, o'qish (skan), jonli yangilanish, yuborish, fayllar. Eski xabarlarni tez o'qish — farq.py, fayllarni
+    kompyuterga yuklab olish — yuklash.py, profil oynasi — profil.py."""
 
     def __init__(self, papka, bot_id, api):
         self.papka, self.id, self.api = papka, int(bot_id), api
@@ -714,6 +741,7 @@ class Bot:
         self.tezlik_chek = TEZLIK           # hozir ruxsat etilgan tezlik (FLOOD dan keyin kamayadi)
         self._chelak, self._chelak_t = float(CHELAK), time.monotonic()
         self._flood_t = 0.0
+        self._disk = False      # tez o'qish disk bo'shashini kutyapti (baza yozuvlari asosiy faylga ko'chirilyapti)
         self._tin = 0.0         # FLOOD dan keyin: shu vaqtgacha (monotonic) eski xabarlar o'qilmaydi
         self.son = {"muhim": 0, "tejam": 0, "xabar": 0, "flood": 0, "hodisa": 0}   # sessiya hisobi
         self._oqildi = [0, 0]   # [so'ralgan id, ulardan bori] — qolgan vaqtni baholash uchun
@@ -749,6 +777,10 @@ class Bot:
         self._stiker = {}       # xotiradagi stiker to'plamlari: {qisqa nomi (kichik harfda): {"vaqt", "nom", "sarlavha", "hujjat", "tartib"}}
         self._st_sem = asyncio.Semaphore(3)
         self._jv_aytilgan, self._jv_vaqt = 0, 0.0      # «bot javob bermayapti»: oxirgi ogohlantirishdagi suhbatlar soni va vaqti
+        self.tarix_band = False # tarix fayli qo'shilayotgan payt (tarix.py)
+        self._farq_boshla()
+        self._yuk_boshla()
+        self._prof_boshla()
         shutil.rmtree(self._yub_papka(), ignore_errors=True)      # avval yarim qolgan yuborishlardan qolganlari
         if os.path.exists(self.db_yol):
             self._baza_och()
@@ -759,27 +791,49 @@ class Bot:
                 "qayta": int(self.qayta) if self.holat == "xato" else 0}
 
     def skan(self):
-        """Eski xabarlarni o'qish holati. qoldi — hozirgi doirada (chegaradan yuqorida) qolgan id lar,
-        eski — chegaradan pastda, foydalanuvchi buyrug'ini kutayotgan id lar."""
+        """Eski xabarlarni o'qish holati. qoldi — hozirgi doirada (chegaradan yuqorida) qolgan id lar, jami — shu doiradagi hammasi,
+        eski — chegaradan pastda, foydalanuvchi buyrug'ini kutayotgan id lar. bosqich: «yangi» — ilova yopiq turgan davr (pauzaga
+        qaramaydi), «eski» — bot tarixining eski qismi."""
         jami = sum(h - l + 1 for l, h in self.ish)
-        qoldi = sum(h - max(l, self.chegara + 1) + 1 for l, h in self.ish if h > self.chegara)
+        chek = self.chegara + 1
+        qism = [(max(l, chek), h, self._eskimi(iv)) for iv in self.ish for l, h in (iv,) if h >= chek]
+        xom = sum(h - l + 1 for l, h, _ in qism)
+        yangi = sum(h - l + 1 for l, h, e in qism if not e)
+        o, vq, oyna = self._oyna, self._voqea_ish if self._voqea else None, 0
+        if o:                                           # hozirgi oynaning o'qib bo'lingan qismi
+            oyna = sum(max(0, min(h, o[1]) - max(l, o[0]) + 1) for l, h, _ in qism)
+        elif vq and self._voqea > self._voqea_bosh:     # yopiq turgan davr: hodisalar bo'yicha qanchasi o'tdi
+            oyna = int((vq[1] - vq[0] + 1) * min(1.0, (self.pts - self._voqea_bosh) / (self._voqea - self._voqea_bosh)))
+        qoldi = max(xom - oyna, 1 if xom else 0)
         k = self.kutish - time.time()
         zich = self._oqildi[1] / self._oqildi[0] if self._oqildi[0] >= 200 else 0.95
-        tz = max(self.tezlik_chek, 0.1)
         if not jami:
             hol = "tugadi"
-        elif not qoldi:
+        elif not xom:
             hol = "chegara"
-        elif self.pauza:
+        elif self.pauza and not yangi:
             hol = "pauza"
         else:
             hol = "oqilmoqda"
+        if hol != "oqilmoqda":
+            self._olchov.clear()
+        tez = self._farq_tayyor() and not (self.ish and self.ish[-1][1] <= self._farq_yetmas)
+        tz = self._tez(qoldi) if hol == "oqilmoqda" else None
+        eski_tz = max(self.tezlik_chek, 0.1) / zich     # eski usul tezligi, id/s
+        bosh_tz = (tz or farq.TEZ_TAXMIN) if tez else eski_tz
         tin = self._tin - time.monotonic()
-        return {"tepa": self.yuqori, "qoldi": qoldi, "eski": jami - qoldi, "hol": hol,
+        # foiz: avval yopiq turgan davr o'qiladi va u alohida sanaladi, keyin eski qismi
+        self._yangi_jami = max(self._yangi_jami, yangi) if yangi else 0
+        doira = self._yangi_jami or max(self.yuqori - self.chegara, qoldi)
+        if yangi:
+            qoldi = max(yangi - oyna, 1)
+        return {"tepa": self.yuqori, "qoldi": qoldi, "eski": jami - xom, "hol": hol, "bosqich": "yangi" if yangi else "eski",
+                "jami": doira, "sana": self._sana if hol == "oqilmoqda" else None,
                 "kutish": int(k) + 1 if k > 0 else 0, "tugadi": not jami,
                 "tin": int(tin) + 1 if tin > 0 and hol == "oqilmoqda" else 0,
-                "qolgan_s": int(qoldi * zich / tz), "eski_s": int((jami - qoldi) * zich / tz),
-                "tezlik": round(self.tezlik_chek, 2), "yana": YANA, "gacha": self._gacha(),
+                "disk": bool(self._disk and hol == "oqilmoqda" and self.baza is not None and self.baza.band()),
+                "qolgan_s": int(qoldi / max(tz or eski_tz, 0.05)), "eski_s": int((jami - xom) / max(bosh_tz, 0.05)),
+                "tezlik": round(self.tezlik_chek, 2), "tez": bool(tez), "yana": YANA, "gacha": self._gacha(),
                 "son": dict(self.son), "aloqa": self.aloqa}
 
     def _gacha(self):
@@ -792,8 +846,8 @@ class Bot:
             self._gacha_kesh = (t, r[0] if r else None)
         return self._gacha_kesh[1]
 
-    def skan_amal(self, amal):
-        """Foydalanuvchi buyrug'i: pauza / davom / yana (yana YANA ta id) / hammasi."""
+    def skan_amal(self, amal, soni=None):
+        """Foydalanuvchi buyrug'i: pauza / davom / yana (yana `soni` yoki YANA ta id) / hammasi."""
         if self.baza is None:
             raise Xato("Bot hali ulanmagan.")
         if amal == "pauza":
@@ -802,7 +856,7 @@ class Bot:
             self.pauza = False
         elif amal == "yana":
             tub = min([self.chegara] + [h for _, h in self.ish[-1:]])
-            self.chegara, self.pauza = max(0, tub - YANA), False
+            self.chegara, self.pauza = max(0, tub - (max(1000, int(soni)) if soni else YANA)), False
         elif amal == "hammasi":
             self.chegara, self.pauza = 0, False
         else:
@@ -865,9 +919,11 @@ class Bot:
             self.ish = [[int(a), int(b)] for a, b in json.loads(self.baza.meta("ish") or "[]")]
         except (ValueError, TypeError):
             self.ish = []
+        self._farq_och()
+        self._yuk_och()
 
     def _saqla(self, **kv):
-        self.baza.meta_yoz(yuqori=self.yuqori, ish=json.dumps(self.ish), **kv)
+        self.baza.meta_yoz(yuqori=self.yuqori, ish=json.dumps(self.ish), **dict(self._farq_meta(), **kv))
         self.baza.c.commit()
 
     def _vazifalar(self):
@@ -876,6 +932,7 @@ class Bot:
         if self._yub_vaz is not None:
             vaz.append(self._yub_vaz)
             self._yub_vaz = None
+        vaz += self._yuk_toxta()
         if self._ulanish is not None:
             if not self._ulanish.done():
                 vaz.append(self._ulanish)
@@ -933,7 +990,7 @@ class Bot:
             raise Xato(self.xato)
 
     async def _ulan(self, token):
-        c = _chegarala(TelegramClient(self.sess, self.api[0], self.api[1], device_model="Bot oynasi",
+        c = _chegarala(TelegramClient(_Sessiya(self.sess), self.api[0], self.api[1], device_model="Bot oynasi",
                                       system_version="Windows", app_version="1.0", flood_sleep_threshold=0))
         self.client = c
         try:
@@ -952,7 +1009,7 @@ class Bot:
             if token:
                 raise Xato("Bu token bilan kirib bo'lmadi.")
             raise TokenKerak()
-        except errors.FloodWaitError as e:
+        except _KUT_XATO as e:
             raise AloqaXato("Telegram %s kutishni so'radi, keyinroq urinib ko'ring." % muddat(e.seconds), e.seconds + 1)
         except _API_XATO:
             raise Xato("api_id yoki api_hash noto'g'ri (api.txt faylini tekshiring).")
@@ -969,7 +1026,7 @@ class Bot:
         rasm = getattr(me, "photo", None)
         if isinstance(rasm, types.UserProfilePhoto):
             self.men["rasm"] = rasm.photo_id            # sarlavhada botning o'z rasmi ko'rinadi
-        self.baza.meta_yoz(men=json.dumps(self.men, ensure_ascii=False))
+        self.baza.meta_yoz(men=json.dumps(self.men, ensure_ascii=False), tarixdan=None)      # endi o'zining sessiyasi bor
         self.baza.c.commit()
         c.add_event_handler(self._h_yangi, events.NewMessage())
         c.add_event_handler(self._h_tahrir, events.MessageEdited())
@@ -987,7 +1044,8 @@ class Bot:
                      asyncio.ensure_future(self._qorovul("skan", self._skan_vaz)),
                      asyncio.ensure_future(self._qorovul("javobsiz", self._jv_vaz))]
         self._dum_soral()
-        self._yub_yurit()               # ulanish uzilganda to'xtab qolgan yuborishlar davom etadi
+        self._yub_yurit()               # ulanish uzilganda to'xtab qolgan yuborishlar va yuklab olishlar davom etadi
+        self._yuk_yurit()
 
     async def chiq(self, malumot_ham=False):
         """Botni ilovadan olib tashlaydi: sessiyani Telegram'da ham yopadi."""
@@ -1012,7 +1070,10 @@ class Bot:
                 except Exception:
                     pass
         self._yub_tashla()
+        if malumot_ham:
+            await self._kochish_kut()                   # baza faylini ko'chirish oqimi ushlab turgan bo'lsa uni o'chirib bo'lmaydi
         if self.baza:
+            self.baza.meta_yoz(tarixdan=None)           # ma'lumoti qolsa ham ro'yxatda o'zi paydo bo'lib qolmasin
             self.baza.yop()
             self.baza = None
         if self.oq:
@@ -1029,7 +1090,7 @@ class Bot:
                 shutil.rmtree(os.path.join(self.papka, p, str(self.id)), ignore_errors=True)
 
     def sessiya_ochir(self):
-        for yol in (self.sess + ".session", self.sess + ".session-journal"):
+        for yol in [self.sess + ".session" + k for k in ("", "-journal", "-wal", "-shm")]:
             try:
                 os.remove(yol)
             except OSError:
@@ -1173,7 +1234,7 @@ class Bot:
                     try:
                         # vaqt chegarasi shart: javobsiz qolgan so'rov qulfni ushlab, botning hamma so'rovini abadiy to'xtatib qo'yadi
                         r = await asyncio.wait_for(c(req), SOROV_KUT)
-                    except errors.FloodWaitError as e:
+                    except _KUT_XATO as e:
                         self._flood(e.seconds, req)
                     except _AUTH_XATO:
                         raise TokenKerak()
@@ -1262,7 +1323,7 @@ class Bot:
         b.c.commit()
         return eng, peers, bor
 
-    async def _ol(self, ids, muhim=False, skan=False):
+    async def _ol(self, ids, muhim=False, skan=False, hisob=True):
         """Shu id lardagi xabarlarni so'rab bazaga yozadi. Qaytaradi: (eng katta bor id, peerlar)."""
         ids = list(ids)
         if not ids:
@@ -1270,7 +1331,7 @@ class Bot:
         r = await self._sorov(functions.messages.GetMessagesRequest(id=ids), muhim, skan)
         eng, peers, bor = self._yoz(getattr(r, "messages", ()), getattr(r, "users", ()),
                                     getattr(r, "chats", ()))
-        if not muhim:
+        if hisob and not muhim:
             self._oqildi[0] += len(ids)
             self._oqildi[1] += bor
         return eng, peers
@@ -1299,20 +1360,33 @@ class Bot:
     async def _boshla(self):
         """Eng yangi xabar id sini topadi va o'qilmagan oraliqlarni belgilaydi."""
         st = await self._sorov(functions.updates.GetStateRequest(), True)
-        tepa = 0
+        tepa, holat, birinchi = 0, None, True
         try:
-            if st.pts > 1:
-                d = await self._sorov(functions.updates.GetDifferenceRequest(
-                    pts=max(st.pts - 60, 1), date=st.date, qts=st.qts), True)
-                yangi = [m for m in getattr(d, "new_messages", ())
-                         if isinstance(getattr(m, "peer_id", None), (types.PeerUser, types.PeerChat))]
-                tepa = max((m.id for m in yangi), default=0)
-                if yangi:           # bular tayyor keldi — alohida so'rab o'tirmaymiz
-                    self._yoz(yangi, getattr(d, "users", ()), getattr(d, "chats", ()))
+            for orqa in (60, 600, 4000):            # odatda birinchisi yetadi: oxirgi hodisalar ichida xabar bor
+                p = max(st.pts - orqa, 1)
+                while st.pts > 1:
+                    d = await self._sorov(functions.updates.GetDifferenceRequest(pts=p, date=st.date, qts=st.qts), True)
+                    yangi = farq.shaxsiy(getattr(d, "new_messages", ()))
+                    if yangi:       # bular tayyor keldi — alohida so'rab o'tirmaymiz
+                        tepa = max(tepa, max(m.id for m in yangi))
+                        self._yoz(yangi, getattr(d, "users", ()), getattr(d, "chats", ()))
+                    if birinchi:
+                        self._toxtatganlar(getattr(d, "other_updates", ()))
+                        birinchi = False
+                    s = getattr(d, "intermediate_state", None)
+                    if s is None or s.pts <= p or s.pts >= st.pts:
+                        s = s or getattr(d, "state", None)
+                        holat = s.pts if s is not None else holat
+                        break
+                    p = s.pts
+                if tepa or p <= 1:
+                    break
         except TokenKerak:
             raise
         except Exception as e:
             log.info("%s: getDifference bermadi: %r", self.id, e)
+        if tepa and holat:
+            self._farq_ulandi(st, holat, tepa)
         if not tepa:
             # pts xabarlar sonidan kichik bo'lmaydi — yuqori chegara sifatida ishlatamiz
             tepa = await self._zond(self.yuqori, max(st.pts, self.yuqori))
@@ -1328,38 +1402,59 @@ class Bot:
         self.baza.oqil_asos_qoy(tepa)       # yangi qo'shilgan bot: shu paytgacha yozilganlar «o'qilgan» hisoblanadi
         self._saqla(boshlangan=1, chegara=self.chegara, pauza=int(self.pauza))
 
+    def _toxtatganlar(self, hodisalar):
+        """Ilova yopiq turganda botni to'xtatgan (yoki qayta yoqqan) odamlar."""
+        ozg = set()
+        for u in hodisalar or ():
+            if isinstance(u, types.UpdateBotStopped):
+                t = int(u.date.timestamp()) if u.date else int(time.time())
+                ozg |= self.baza.toxtatgan_yoz(u.user_id, t if u.stopped else None)
+        if ozg:
+            self._belgilandi(ozg)
+
     def _navbat(self):
-        """O'qiladigan navbatdagi oraliq (chegaradan yuqoridagisi); bo'lmasa yoki pauzada — None."""
-        if self.pauza:
-            return None
+        """O'qiladigan navbatdagi oraliq (chegaradan yuqoridagisi); bo'lmasa — None. Pauza faqat tarixning eski qismini to'xtatadi:
+        ilova yopiq turgan paytda yozilganlari baribir o'qiladi."""
         for iv in self.ish:
-            if iv[1] > self.chegara:
+            if iv[1] > self.chegara and not (self.pauza and self._eskimi(iv)):
                 return iv
         return None
 
     async def _skan_vaz(self):
-        """Eski xabarlarni yangisidan eskisiga qarab, tejamkor tezlikda o'qiydi.
+        """Eski xabarlarni yangisidan eskisiga qarab o'qiydi: avval tezkor usulda (farq.py), u yetmagan joyda — tejamkor tezlikda.
         Bazada bor (yangilanish bilan kelgan) id lar qayta so'ralmaydi. To'xtasa keyin davom etadi."""
         while True:
-            iv = self._navbat()
-            if iv is None:
-                self._skan_ev.clear()
-                if self._navbat() is None:
-                    await self._skan_ev.wait()
+            if self.tarix_band:                         # tarix fayli qo'shilyapti: oraliqlar almashadi
+                await asyncio.sleep(0.2)
                 continue
-            past, tepa = iv
-            a = max(past, self.chegara + 1, tepa - SKAN_BOLAK + 1)
             try:
-                _, peers = await self._ol(self._yoqlari(a, tepa), skan=True)
+                if self._voqea and self._farq_tayyor():
+                    await self._farq_ehtiyot(self._voqea_qadam())
+                    continue
+                iv = self._navbat()
+                if iv is None:
+                    self._skan_ev.clear()
+                    if self._navbat() is None:
+                        await self._skan_ev.wait()
+                    continue
+                past, tepa, eski, f = max(iv[0], self.chegara + 1), iv[1], self._eskimi(iv), self._farq_oraliq
+                if f and f[0] <= tepa <= f[1]:          # tezkor usulda o'qilgan: faqat bo'sh qolgan raqamlar ko'rib chiqiladi
+                    a, ids = self._teshiklar(max(past, f[0]), tepa)
+                    _, peers = await self._ol(ids, skan=eski, hisob=False)
+                elif tepa > self._farq_yetmas and self._farq_tayyor():
+                    await self._farq_ehtiyot(self._farq_oyna(iv), tepa)
+                    continue
+                else:
+                    a = max(past, tepa - SKAN_BOLAK + 1)
+                    _, peers = await self._ol(self._yoqlari(a, tepa), skan=eski)
             except _Toxtadi:
                 continue
-            if a <= past:
-                if iv in self.ish:
-                    self.ish.remove(iv)
+            if a <= iv[0]:
+                self.ish = [x for x in self.ish if x is not iv]
             else:
                 iv[1] = a - 1
             self._saqla()
-            self._bildir(peers)
+            self._farq_bildir(peers, self._navbat() is None or not self._farq_tayyor())
 
     def _dum_soral(self, gacha=0):
         """gacha — shu id gacha hammasi bazada bo'lishi kerak; 0 — tepani bir tekshirib qo'y."""
@@ -1449,6 +1544,7 @@ class Bot:
             m = ev.message if isinstance(getattr(ev.message, "peer_id", None),
                                          (types.PeerUser, types.PeerChat)) else None
         if m is not None:
+            self._pts_kor(ev, m.id)
             self._dum_soral(m.id)
             if yangi_odam is not None:
                 self._xabar_ber(m, yangi_odam)
@@ -1476,8 +1572,13 @@ class Bot:
 
     async def _h_tahrir(self, ev):
         try:
-            if self._hodisa(ev) is not None and self._yangila:
-                self._dum_ev.set()
+            m = self._hodisa(ev)
+            if m is not None:
+                self._pts_kor(ev)
+                if self._voqea:
+                    self._jonli_tahrir.add(m.id)
+                if self._yangila:
+                    self._dum_ev.set()
         except Exception:
             log.exception("%s: tahrirni yozishda xato", self.id)
             if isinstance(getattr(ev.message, "peer_id", None), (types.PeerUser, types.PeerChat)):
@@ -1489,6 +1590,7 @@ class Bot:
             return
         peers = self.baza.ochirilgan(ev.deleted_ids)
         self.baza.c.commit()
+        self._pts_kor(ev)
         if peers:
             self._bildir(peers)
 
@@ -2694,26 +2796,46 @@ class Bot:
         finally:
             self._kesh_ish = False
 
+    def kesh_idlar(self):
+        """Qaysi xabarlarning rasm yoki fayli shu kompyuterda bor: id -> 1 (kichik ko'rinishi) | 2 (o'zi). Bot ulanmaganda (masalan, tarixi
+        fayldan ochilgan, tokeni hali kiritilmagan) oyna faqat shularni ko'rsata oladi."""
+        r = {}
+        try:
+            for f in os.scandir(os.path.join(self.papka, "fayl", str(self.id))):
+                m = re.fullmatch(r"(\d+)(_k)?\.\w+", f.name)
+                if m and not f.name.endswith(".qism"):
+                    r[int(m.group(1))] = r.get(int(m.group(1)), 0) | (1 if m.group(2) else 2)
+        except OSError:
+            pass
+        return r
+
+    def _keshda(self, mid, kichik=False):
+        """Ochib ko'rish uchun oldin olingan nusxasi (yo'li) yoki None."""
+        for f in glob.glob(glob.escape(os.path.join(self.papka, "fayl", str(self.id), "%d%s" % (mid, "_k" if kichik else ""))) + ".*"):
+            if not f.endswith(".qism"):
+                return f
+        return None
+
     # ------------------------------------------------------------ fayllar
     async def fayl(self, mid, kichik=False):
-        """Xabardagi rasm/faylni yuklab (keshlab) beradi. Qaytaradi: (yo'l, mime, nom)."""
-        self._tayyormi()
+        """Xabardagi rasm/faylni yuklab (keshlab) beradi. Qaytaradi: (yo'l, mime, nom). Oldin olingani bot ulanmagan bo'lsa ham beriladi."""
+        if self.oq is None:
+            raise Xato("Bot hali ulanmagan.")
         papka = os.path.join(self.papka, "fayl", str(self.id))
         os.makedirs(papka, exist_ok=True)
         ild = os.path.join(papka, "%d%s" % (mid, "_k" if kichik else ""))
-
-        def keshda():
-            for f in glob.glob(glob.escape(ild) + ".*"):
-                if not f.endswith(".qism"):
-                    return f
-            return None
-
         q = self._fq.setdefault((mid, kichik), asyncio.Lock())
         self._qism_n += 1
         qism = "%s.%d.qism" % (ild, self._qism_n)      # har urinishga alohida vaqtinchalik fayl
         async with q:
             try:
-                f = keshda()
+                f = self._keshda(mid, kichik)
+                if f is None and self.holat != "tayyor":
+                    # ulanmagan: rasmning so'ralgan o'lchami yo'q, lekin boshqasi bo'lsa — o'sha
+                    if (self.oq.execute("SELECT kind FROM messages WHERE id=?", (mid,)).fetchone() or [None])[0] == "photo":
+                        f = self._keshda(mid, not kichik)
+                    if f is None:
+                        self._tayyormi()
                 if f:
                     _ochildi(f)
                     mime = {".webp": "image/webp", ".png": "image/png"}.get(os.path.splitext(f)[1], "image/jpeg") if kichik else None
@@ -2724,15 +2846,7 @@ class Bot:
                         return f, mime, i.get("name")
                     return f, mime, None
                 # umumiy navbat orqali (oldinga o'tadi; cheklov bo'lsa xato bermay, kutadi)
-                r = await self._sorov(functions.messages.GetMessagesRequest(id=[mid]), True)
-                m = r.messages[0] if getattr(r, "messages", None) else None
-                if isinstance(m, types.MessageEmpty) and self.baza:
-                    peers = self.baza.ochirilgan([mid])
-                    self.baza.c.commit()
-                    if peers:
-                        self._bildir(peers)
-                if not isinstance(m, types.Message) or m.media is None:
-                    raise Xato("Fayl topilmadi (xabar o'chirilgan bo'lishi mumkin).")
+                m = await self._yuk_xabar(mid)
                 md = m.media
                 if isinstance(md, types.MessageMediaPhoto) and isinstance(md.photo, types.Photo):
                     tur = _olcham(md.photo, kichik)
@@ -2764,17 +2878,20 @@ class Bot:
                     kengaytma = (os.path.splitext(nom)[1] if nom else "") or utils.get_extension(md) or ".bin"
                     if len(kengaytma) > 12 or not kengaytma[1:].isalnum():
                         kengaytma = ".bin"
+                    self._fayl_hol[mid] = h = {"olindi": 0, "hajm": d.size or 0, "tez": 0, "belgi": []}
                     with open(qism, "wb") as fh:
-                        await self.client.download_media(m, file=fh)
+                        await self._yuk_ol(m, d.size or 0, fh, h)
                     os.replace(qism, ild + kengaytma)
                     return self._kesh_hisob(ild + kengaytma), d.mime_type, nom
                 raise Xato("Bu xabarda yuklanadigan fayl yo'q.")
-            except errors.FloodWaitError as e:
+            except _KUT_XATO as e:
                 raise Xato("Telegram %s kutishni so'radi." % muddat(e.seconds))
             except _ALOQA_XATO:
                 raise Xato("Aloqa uzildi — fayl yuklanmadi.")
             finally:
                 self._fq.pop((mid, kichik), None)
+                if not kichik:
+                    self._fayl_hol.pop(mid, None)
                 try:
                     os.remove(qism)         # yarim yuklangan bo'lak qolmasin
                 except OSError:
@@ -2800,19 +2917,21 @@ class Bot:
 
     async def avatar(self, peer):
         """Suhbatdoshning kichik profil rasmi (keshlanadi). Yo'q bo'lsa None."""
-        if peer <= 0 or self.oq is None or self.client is None or self.holat != "tayyor":
+        if peer <= 0 or self.oq is None:
             return None
         if peer == self.id:                                 # botning o'zi: rasmi ulanishda ma'lum bo'lgan
-            r, egasi = {"photo_id": self.men.get("rasm"), "access_hash": 0}, types.InputPeerSelf()
+            r, egasi = {"photo_id": (self.men or {}).get("rasm"), "access_hash": 0}, types.InputPeerSelf()
         else:
             r = self.oq.execute("SELECT access_hash, photo_id FROM users WHERE id=?", (peer,)).fetchone()
             egasi = types.InputPeerUser(peer, r["access_hash"]) if r and r["access_hash"] is not None else None
-        if not r or not r["photo_id"] or egasi is None:
+        if not r or not r["photo_id"]:
             return None
         papka = os.path.join(self.papka, "rasm", str(self.id))
         yol = os.path.join(papka, "%d_%d.jpg" % (peer, r["photo_id"]))
         if os.path.exists(yol):
             return yol
+        if egasi is None or self.client is None or self.holat != "tayyor":
+            return None
         kalit = (peer, r["photo_id"])
         if kalit in self._ava_yoq or time.time() < self._ava_kut:
             return None
@@ -2825,7 +2944,7 @@ class Bot:
             yukla = getattr(self.client, "_download_file", None) or self.client.download_file
             try:
                 data = await yukla(joy, bytes)
-            except errors.FloodWaitError as e:
+            except _KUT_XATO as e:
                 self._ava_kut = time.time() + e.seconds + 1
                 return None
             except Exception as e:
@@ -2849,3 +2968,6 @@ class Bot:
                     except OSError:
                         pass
             return yol
+
+
+farq.T = yuklash.T = profil.T = sys.modules[__name__]      # ular shu fayldagi umumiy sozlama va xato turlarini ishlatadi

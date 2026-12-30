@@ -1,4 +1,4 @@
-﻿BOT OYNASI 2.8
+﻿BOT OYNASI 2.9
 Botga yozgan odamlar ro'yxati, yozishmalar va statistika — kompyuter ilovasi.
 
 
@@ -61,6 +61,9 @@ NIMALAR BOR
   - Klaviatura tugmalari Telegram'dagidek: Esc — orqaga, Alt+↓ / Alt+↑ — keyingi va oldingi suhbat,
     Ctrl+↑ — javob berish, Ctrl+B / Ctrl+I — qalin va qiya yozuv. To'liq ro'yxat: F1.
   - Rasm va videolar: bosilsa katta ochiladi; ← → — keyingisi, Esc — yopish.
+  - Fayl bosilsa yuklab olinadi: foizi va tezligi o'zida ko'rinadi, ✕ — to'xtatish. Joyi:
+    «Yuklanmalar\Bot oynasi». Hamma yuklanganlar: Ctrl+J.
+  - Odamning rasmi yoki ismi bosilsa profili ochiladi: rasmlari, o'zi haqida, faolligi (Ctrl+P).
   - Statistika (tepadagi ustunchalar belgisi): yangi odamlar, xabarlar, qaysi soatda
     yozishadi, eng ko'p yozganlar. Davr: 7 / 30 / 90 kun yoki hammasi.
   - Bildirishnoma — har bot uchun alohida: o'chiq, faqat yangi odam yozganda yoki
@@ -75,7 +78,15 @@ MA'LUMOT QAYERDA
   alohida kiring.
 
 
+YOZISHMALARNI BOSHQA KOMPYUTERGA KO'CHIRISH
+  1. Bu yerda: ⋯ → «Tarixni faylga saqlash…» (bitta bot yoki hammasi).
+  2. Faylni (.bottarix) fleshka yoki Telegram orqali olib o'ting. Ichida yozishmalar bor,
+     begonaga bermang. Token va kirish kaliti faylga kirmaydi.
+  3. U yerda: ⋯ → «Tarix faylini ochish…» yoki faylni oynaga tashlang, keyin tokenni bir
+     marta kiriting. Faqat fayldan keyin yozilganlar o'qiladi.
+
+
 MUHIM
-  Eski xabarlarni o'qish cheklovi ishlab turgan botning o'zi bilan umumiy. Shuning uchun
-  ilova ularni sekin o'qiydi (sekundiga 2 ta). Katta botda o'zi faqat oxirgi davrni
-  o'qiydi; undan eskisi — ro'yxat tepasidagi «Eskisini o'qish» tugmasi bilan.
+  Eski xabarlar bir marta o'qiladi: ro'yxat tepasida foizi va qolgan vaqti ko'rinadi, botning
+  o'zi sekinlashmaydi. Katta botda o'zi faqat oxirgi 20 000 ta xabar o'qiladi; undan eskisi —
+  kartadagi «O'qish…» tugmasi bilan. Ikki yildan eskisini Telegram juda sekin beradi.

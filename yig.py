@@ -29,7 +29,7 @@ WV2 = os.path.join(QOBIQ, "webview2")
 
 V = f"{sys.version_info.major}{sys.version_info.minor}"
 ASL = sys.base_prefix
-KOD_FAYLLAR = ["ilova.py", "tg.py", "baza.py", "eksport.py", "azolar.py", "oyna.html", "oyna.css", "oyna.js", "belgi.ico"]
+KOD_FAYLLAR = ["ilova.py", "tg.py", "farq.py", "yuklash.py", "profil.py", "tarix.py", "baza.py", "eksport.py", "azolar.py", "oyna.html", "oyna.css", "oyna.js", "belgi.ico"]
 PAKETLAR = ["telethon", "pyaes", "rsa", "pyasn1", "aiohttp", "multidict", "yarl", "frozenlist", "aiosignal",
             "attr", "attrs", "propcache", "aiohappyeyeballs", "idna", "cryptg"]
 LIB_TASHLA = {"site-packages", "test", "tests", "idlelib", "turtledemo", "ensurepip", "venv", "pydoc_data",

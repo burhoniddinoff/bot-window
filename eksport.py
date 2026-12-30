@@ -52,8 +52,8 @@ def _hajm(b):
     if b < 1048576:
         return "%d KB" % round(b / 1024)
     if b < 1073741824:
-        return "%.1f MB" % (b / 1048576)
-    return "%.2f GB" % (b / 1073741824)
+        return ("%.1f MB" % (b / 1048576)).replace(".", ",")
+    return ("%.2f GB" % (b / 1073741824)).replace(".", ",")
 
 
 def _ism(s):
