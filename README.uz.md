@@ -5,7 +5,7 @@ o'ngda yozishma, pastda bot nomidan javob.
 
 <img src="docs/rasm/suhbat.png" width="860" alt="Bot oynasi: chapda botga yozganlar ro'yxati, o'ngda tanlangan odam bilan yozishma, pastda javob yozish maydoni">
 
-**Hozirgi versiya: 2.8.0** · [Yuklab olish](https://github.com/burhoniddinoff/bot-window/releases/latest) · [English](README.md) · [Texnik hujjat](docs/TEXNIK.md)
+**Hozirgi versiya: 2.9.0** · [Yuklab olish](https://github.com/burhoniddinoff/bot-window/releases/latest) · [English](README.md) · [Texnik hujjat](docs/TEXNIK.md)
 
 <img src="docs/rasm/qidiruv.gif" width="760" alt="Jonli ko'rinish: qidiruvga so'z yoziladi, topilgan xabar bosiladi va yozishmaning o'sha joyi ochiladi">
 
@@ -19,7 +19,7 @@ o'ngda yozishma, pastda bot nomidan javob.
 4. [Rasm va fayl yuborish](#4-rasm-va-fayl-yuborish)
 5. [Ovozli xabar va uzatish](#5-ovozli-xabar-va-uzatish)
 6. [So'rovnoma, stiker va dumaloq video](#6-sorovnoma-stiker-va-dumaloq-video)
-7. [Suhbatdagi rasm va fayllar](#7-suhbatdagi-rasm-va-fayllar)
+7. [Rasm va fayllar, yuklab olish](#7-rasm-va-fayllar-yuklab-olish)
 8. [O'qilmaganlar, qadash, jildlar](#8-oqilmaganlar-qadash-jildlar)
 9. [Javobsiz suhbatlar va kuzatuv so'zlari](#9-javobsiz-suhbatlar-va-kuzatuv-sozlari)
 10. [Bir nechta xabar, faylga saqlash, zaxira](#10-bir-nechta-xabar-faylga-saqlash-zaxira)
@@ -27,9 +27,10 @@ o'ngda yozishma, pastda bot nomidan javob.
 12. [Klaviatura tugmalari](#12-klaviatura-tugmalari)
 13. [Statistika](#13-statistika)
 14. [Bildirishnoma va fon](#14-bildirishnoma-va-fon)
-15. [Eski xabarlar nega sekin keladi](#15-eski-xabarlar-nega-sekin-keladi)
-16. [Nimani qila olmaydi](#16-nimani-qila-olmaydi)
-17. [Ma'lumot qayerda turadi](#17-malumot-qayerda-turadi)
+15. [Eski xabarlar va tarix fayli](#15-eski-xabarlar-va-tarix-fayli)
+16. [Odamning profili](#16-odamning-profili)
+17. [Nimani qila olmaydi](#17-nimani-qila-olmaydi)
+18. [Ma'lumot qayerda turadi](#18-malumot-qayerda-turadi)
 
 ---
 
@@ -137,7 +138,7 @@ Yozish maydoni yonidagi «+» tugmasi: matn va fayldan boshqa turdagi xabarlar s
 - Kamera va mikrofon faqat «Kameradan yozish» bosilganda ochiladi, oynacha yopilganda bo'shaydi. Ilova oynasi yopilsa yoki yig'ilsa
   kamera ham yopiladi: yozilayotgan video shu yerda tugaydi, yozilgani esa oynachada tayyor bo'lib turadi.
 
-## 7. Suhbatdagi rasm va fayllar
+## 7. Rasm va fayllar, yuklab olish
 
 <img src="docs/rasm/media.png" width="860" alt="Yozishmaning o'ng tomonida shu suhbatdagi rasmlar oyma-oy, tepasida Rasm, Fayl, Ovoz va Havola bo'limlari soni bilan">
 
@@ -145,6 +146,12 @@ Yozish maydoni yonidagi «+» tugmasi: matn va fayldan boshqa turdagi xabarlar s
   oyma-oy, soni bilan.
 - Rasm bosilsa katta ochiladi, `←` `→` bilan eng eskisigacha yuriladi.
 - O'ng tugma: «Suhbatda ko'rsatish» (yozishmaning o'sha joyi ochiladi), uzatish, nusxa olish, saqlash.
+
+<img src="docs/rasm/yuklash.png" width="860" alt="Yozishmadagi faylda yuklab olish foizi va tezligi; chap tepada «Yuklanmalar» oynachasi: bitta fayl yuklanyapti, biri navbatda, ikkitasi tayyor">
+
+- **Yuklab olish**: fayl bosilganda uning o'zida foizi, qancha yuklangani va tezligi ko'rinadi, `✕` bilan to'xtatiladi.
+  Fayl «Yuklanmalar\Bot oynasi» papkasiga o'z nomi bilan tushadi. Tugagach «Ochish» va «Papkada ko'rsatish» chiqadi.
+- Chap tepadagi pastga strelka belgisi yoki `Ctrl + J`: hamma yuklanayotgan va yuklangan fayllar bir joyda.
 
 ## 8. O'qilmaganlar, qadash, jildlar
 
@@ -183,7 +190,7 @@ Bu belgilar faqat shu ilovada saqlanadi: Telegram'ga ham, suhbatdoshga ham hech 
 - Bir yo'la 100 tagacha xabar uzatiladi. O'chirish faqat bot o'zi yuborgan va 48 soatdan oshmagan xabarlarga ishlaydi:
   tanlanganlardan nechta xabar o'chishi oldindan aytiladi.
 - **Suhbatni faylga saqlash**: suhbat tepasidagi `⋯` → «Faylga saqlash…». Sahifa (HTML) brauzerda yozishma ko'rinishida ochiladi,
-  oddiy matn (TXT) bloknotda. Fayl «Yuklamalar» papkasiga tushadi. Rasm va fayllarning o'zi kirmaydi, o'rnida nomi yoziladi.
+  oddiy matn (TXT) bloknotda. Fayl «Yuklanmalar» papkasiga tushadi. Rasm va fayllarning o'zi kirmaydi, o'rnida nomi yoziladi.
 - **Belgilar zaxirasi** (sozlamalarda): qadalgan, arxivlangan va ovozsiz suhbatlar, izohlar, jildlar, tayyor javoblar va kuzatuv so'zlari
   bitta faylga yoziladi. «Fayldan tiklash» hech narsani o'chirmaydi: fayldagi belgilar hozirgilariga qo'shiladi. Boshqa kompyuterga
   ko'chganda ham shu fayl bilan tiklanadi: suhbati hali o'qib olinmagan odamning belgisi suhbat paydo bo'lganda o'zi qo'yiladi.
@@ -213,6 +220,8 @@ To'liq ro'yxat ilovaning o'zida: **F1**.
 | `Ctrl + O` | Rasm, video yoki fayl tanlash |
 | `Ctrl + D` | Ovozli xabar yozish, yana bosilsa to'xtatish |
 | `Ctrl + G` | Suhbatdagi rasm, fayl, ovoz va havolalar |
+| `Ctrl + J` | Yuklab olinayotgan va olingan fayllar |
+| `Ctrl + P` | Suhbatdoshning profili |
 | `Ctrl` bosib turib xabarni bosish | Bir nechta xabarni tanlash (`Shift`: oradagilari ham). `Ctrl + C` nusxa oladi, `Delete` o'chiradi |
 | `Ctrl + W`, `Ctrl + M` | Oynani yopish (ilova fonda qoladi), kichraytirish |
 
@@ -238,16 +247,45 @@ To'liq ro'yxat ilovaning o'zida: **F1**.
 - Kompyuter yoqilganda o'zi ochilishi mumkin (sozlamalarda).
 - Internet bo'lmagan paytda ochilsa ham bot ulanmay qolib ketmaydi: ilova o'zi qayta urinib turadi (5 soniyadan 1 daqiqagacha oraliq bilan).
 
-## 15. Eski xabarlar nega sekin keladi
+## 15. Eski xabarlar va tarix fayli
 
-Yangi xabarlar darrov ko'rinadi. Eskilarini esa Telegram botga juda sekin beradi va bu cheklov **botning o'zi bilan umumiy**.
-Ilova uni to'liq ishlatib yuborsa, ishlab turgan bot ham kechikib javob beradi. Shuning uchun ilova ataylab sekin o'qiydi:
-sekundiga 2 ta xabar.
+<img src="docs/rasm/oqilish.png" width="363" alt="Ro'yxat tepasidagi karta: eski xabarlar o'qilmoqda, 62 foiz, 85 000 tadan 52 700 tasi, 5 daqiqa qoldi, hozir 14-mart">
 
-Katta botda o'zi faqat oxirgi 5 000 ta xabar o'qiladi. Undan eskisi ro'yxat tepasidagi «Eskisini o'qish» tugmasi bilan,
-istalgan payt to'xtatsa bo'ladi.
+Yangi xabarlar darrov ko'rinadi. Eskilarini ilova bir marta o'qib chiqadi va shu kompyuterga saqlaydi: ro'yxat tepasidagi
+kartada foizi, nechtadan nechtasi o'qilgani, qancha vaqt qolgani va hozir qaysi kun o'qilayotgani ko'rinib turadi.
+Shu paytda ham yozishmalarni ochib, javob yozaverasiz. Istalgan payt to'xtatib, keyin davom ettirsa bo'ladi.
 
-## 16. Nimani qila olmaydi
+- Tezligi sekundiga taxminan 100 ta xabar (2.9 dan oldin 2 ta edi). Botning o'zi ishlatadigan cheklovga tegilmaydi,
+  shuning uchun bot sekinlashmaydi.
+- Juda eskilarini (odatda ikki yildan oshganini) Telegram bu yo'l bilan bermaydi. Ular avvalgidek sekin o'qiladi: sekundiga 2 ta.
+- Katta botda o'zi faqat oxirgi 20 000 ta xabar o'qiladi. Undan eskisi kartadagi «O'qish…» tugmasi bilan: qancha o'qish va
+  taxminan qancha vaqt ketishi oldindan ko'rinadi.
+- Kompyuter diski band payt (masalan, katta fayl ko'chirilyapti) o'qish biroz kutib turadi, kartada shunday yoziladi. Ilova qotmaydi.
+
+**Boshqa kompyuterda qaytadan o'qimaslik uchun tarix fayli:**
+
+<img src="docs/rasm/tarix.png" width="600" alt="Tarixni faylga saqlash oynachasi: bot, undagi xabar va odamlar soni, profil rasmlari va fayllarni qo'shish belgilari, faylning taxminiy hajmi">
+
+1. O'qib bo'lingan kompyuterda: chap tepadagi `⋯` → «Tarixni faylga saqlash…». Bitta bot yoki hammasi birga saqlanadi.
+2. Faylni (`.bottarix`) fleshka yoki Telegram orqali olib o'ting.
+3. Ikkinchi kompyuterda: `⋯` → «Tarix faylini ochish…» (yangi ilovada kirish oynasining pastida) yoki faylni oynaga tashlang.
+4. Bot tokenini bir marta kiriting. Ilova faqat fayl saqlangandan keyin yozilganlarni o'qiydi.
+
+Faylda yozishmalar, odamlar, profil rasmlari, belgilar, izohlar va tayyor javoblar bor. Token va kirish kaliti faylga kirmaydi.
+Ichida yozishmalar borligi uchun uni begonaga bermang. Fayl ochilganda bor ma'lumotga qo'shiladi, hech narsa o'chmaydi.
+
+## 16. Odamning profili
+
+<img src="docs/rasm/profil.png" width="760" alt="Odamning profili: tepasida rasmi, ismi, Yozish, Ovozsiz, Qadash va Telegram tugmalari, ma'lumotlari; pastida nechta xabar yozgani, haftalar bo'yicha faolligi, rasm va fayllar soni">
+
+Ro'yxatda odamning rasmi, suhbat tepasida rasmi yoki ismi, guruhda esa yozganning ismi bosilsa profili ochiladi (`Ctrl + P`):
+
+- rasmi (bosilsa kattalashadi, bir nechta bo'lsa hammasi), ismi, @username, ID va telefoni: bosilsa nusxa olinadi;
+- o'zi haqida yozgani, tug'ilgan kuni va kanali, agar Telegram botga ko'rsatsa;
+- nechta xabar yozgani, birinchi va oxirgi xabari, qachon faol bo'lgani grafikda;
+- shu suhbatdagi rasm, fayl, ovoz va havolalar, umumiy guruhlar, izoh va jildlar.
+
+## 17. Nimani qila olmaydi
 
 - Faqat tokeni sizda bor bot ishlaydi, begona botning yozishmalarini ko'rib bo'lmaydi.
 - Superguruh va kanallar ko'rsatilmaydi.
@@ -256,13 +294,13 @@ istalgan payt to'xtatsa bo'ladi.
 - So'rovnomada kim qaysi javobni tanlagani ko'rsatilmaydi, faqat sonlar. Stikerlar ilovada qimirlamaydi.
 - Statistika faqat ilova o'qib olgan xabarlar bo'yicha hisoblanadi.
 
-## 17. Ma'lumot qayerda turadi
+## 18. Ma'lumot qayerda turadi
 
 Hammasi shu kompyuterda: `%USERPROFILE%\BotOyna`. Token saqlanmaydi, ichki server faqat ilova oynasiga javob beradi.
 Ochib ko'rilgan rasm, video va fayllar ham shu yerda saqlanadi: qancha joy olgani sozlamalarda ko'rinadi, «Tozalash» bilan bo'shatiladi,
 2 GB dan oshsa eng avval ochilganlari o'zi o'chadi (ular Telegram'da turadi va ochilganda qayta yuklanadi).
 Qadash, jild, izoh va tayyor javoblar ham shu papkada: nusxasini sozlamalardagi «Belgilar zaxirasi» bilan faylga olib qo'ysa bo'ladi.
-Botning o'zi va sozlamalari o'zgarmaydi, xabarlaridan esa faqat siz tahrirlagan yoki o'chirgani. Boshqa kompyuterda token bilan alohida kiriladi, `.session` faylini ko'chirmang.
+Botning o'zi va sozlamalari o'zgarmaydi, xabarlaridan esa faqat siz tahrirlagan yoki o'chirgani. Boshqa kompyuterga yozishmalar tarix fayli bilan ko'chiriladi (15-bo'lim), token esa u yerda alohida kiritiladi: `.session` faylini ko'chirmang.
 
 ## Litsenziya
 

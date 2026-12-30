@@ -5,6 +5,7 @@ Umumiy tanishuv: [README.uz.md](../README.uz.md)
 Bot tokeni bilan kirib, botga yozgan odamlar ro'yxatini, yozishmalarni va statistikani ko'rsatadigan Windows ilovasi.
 Chapda — yozganlar (ism, @username, oxirgi xabar), o'ngda — yozishma, pastda — bot nomidan javob.
 
+Versiya 2.9.0 (30.12.2026): tarix fayli (`.bottarix`) — hamma yozishmani boshqa kompyuterga ko'chirish; eski xabarlarni hodisalar tarixi bo'yicha tez o'qish (`farq.py`) va o'qilish kartasi; faylni «Yuklanmalar» ga yuklab olish, foizi va tezligi bilan (`yuklash.py`); profil oynasi (`profil.py`); ko'rinishda sayqallar.
 Versiya 2.8.0 (26.12.2026): ko'rinish — xabarlar (vaqt matn yonida, guruhlash, ramkasiz rasm va stiker, tanlash belgisi, suzuvchi sana, topilgan so'z), o'z ovoz pleyeri, o'zbekcha taqvim va o'ng tugma menyulari, ustki oynalar (sarlavha va tugma joyida, Tab ichida), tor oyna, o'qiladigan ranglar.
 Versiya 2.7.2 (25.12.2026): tuzatish — Telegram serverining o'z nosozligi vaqtinchalik holat deb olinadi (xato yozilmaydi, shoshmasdan qayta uriniladi); qayta ulanish yarim yo'lda bekor qilinmaydi, «yarim ulangan» mijoz o'zi tuzatiladi.
 Versiya 2.7.1 (25.12.2026): tuzatish — Telegram bilan aloqa uzoq uzilganda bot osilib qolmaydi: har bir so'rovga vaqt chegarasi, vaqti o'tgan so'rov Telethon navbatidan olinadi.
@@ -123,18 +124,45 @@ ro'yxat bermaydi, shuning uchun hech narsa yuborilmaydi. Ataylab qo'shilmagan yo
 
 ## Eski xabarlar (katta botlar uchun muhim)
 
-- Yangi xabarlar ilova ishlab turganda (fonda ham) darrov, so'rovsiz keladi. Ilova yopiq turgan paytdagilari
-  keyingi ochilishda o'qib olinadi.
-- Eski xabarlarni Telegram botga juda sekin beradi: taxminan 200 ta xabar / 30 soniya (≈24 ming/soat),
-  va bu cheklov **botning o'zi bilan umumiy**. Ilova shu cheklovni tugatsa, ishlab turgan bot ham
-  kutib qoladi (23.12.2026 da katta bir botda o'lchandi: javoblar 0,2 s o'rniga 29 s gacha kechikdi).
-- Shuning uchun ilova eski xabarlarni sekin o'qiydi: sekundiga 2 ta (cheklovning ~30% i), kichik
-  bo'laklarda. Cheklovga baribir urilsa, 5 daqiqa to'xtaydi va tezlikni ikki baravar kamaytiradi.
+- Yangi xabarlar ilova ishlab turganda (fonda ham) darrov, so'rovsiz keladi.
+- **Tez yo'l (2.9, `farq.py`)**: Telegram har botning hodisalarini (yangi xabar, tahrir, o'chirish) ketma-ket raqamlaydi — `pts`.
+  `updates.getDifference` «shu raqamdan keyin nima bo'lgan» degan so'rovga bir yo'la ≈100 ta hodisani beradi. 30.12.2026 da o'lchandi:
+  27 soniyada ketma-ket 60 ta so'rov (3 557 xabar), FLOOD yo'q; `messages.getMessages` cheklovidan **alohida**, ya'ni jonli botga tegmaydi.
+  Kichik botda boshigacha, katta botda kamida 2 yil orqagacha beradi; undan pastida «juda uzoq» deydi — qolgani eski usulda o'qiladi.
+  `qts` navbati hech qachon oldinga surilmaydi (botning o'ziga keladigan hodisalar yo'qolmasin).
+- Tartibi: (1) ilova yopiq turgan davr — oxirgi ko'rilgan hodisadan hozirgacha, tahrir va o'chirishlari bilan (pauzaga qaramaydi); (2) eski
+  oraliqlar tepadan pastga, `FARQ_OYNA` hodisalik oynalar bilan, har oynadan keyin joyi saqlanadi; (3) bo'sh qolgan raqamlar `getMessages` bilan
+  bir tekshiriladi (yo'q xabar cheklovni yemaydi). Ketma-ket `FARQ_XATO` ta tushunarsiz xatodan keyin shu ochilishda eski usulga o'tiladi.
+- **Eski usul** (`messages.getMessages`): taxminan 200 ta xabar / 30 soniya va bu cheklov **botning o'zi bilan umumiy**. Uni tugatib qo'ysa,
+  ishlab turgan bot ham kutib qoladi (23.12.2026 da katta bir botda o'lchandi: javoblar 0,2 s o'rniga 29 s gacha kechikdi). Shuning uchun
+  sekundiga 2 ta (cheklovning ~30% i), kichik bo'laklarda; cheklovga urilsa 5 daqiqa to'xtaydi va tezlik ikki baravar kamayadi.
   `tg.py` dagi `TEZLIK` ni oshirmang.
-- Katta botda o'zi faqat oxirgi 5 000 ta xabar o'qiladi. Undan eskisi — ro'yxat tepasidagi
-  «Eskisini o'qish» tugmasi bilan: yana 50 000 ta (≈7 soat) yoki hammasi. Istalgan payt «To'xtatish».
-  8 mln xabarli botning hammasi shu tezlikda ≈1,5 oy — amalda faqat oxirgi davr o'qiladi.
+- Katta botda o'zi faqat oxirgi 20 000 ta raqam o'qiladi (`CHUQURLIK`, ≈5 daqiqa). Undan eskisi — kartadagi «O'qish…»: 20 000, 100 000,
+  500 000 ta yoki hammasi, har birining taxminiy vaqti yonida. Istalgan payt to'xtatiladi.
 - O'qish ilova ishlab turganda ketadi (oyna yopiq, fonda bo'lsa ham); to'xtagan joyidan davom etadi.
+- Karta (`oyna.js`, `skanKarta`): holati `/api/holat` va `/api/kut` dagi `skan` dan — `tepa, qoldi, eski, jami, hol, bosqich, sana, qolgan_s, eski_s, tin, kutish,
+  tez, aloqa`. Yangilanishlar orasida soni har soniyada tezligiga qarab yuradi (ko'pi bilan bir bo'lak oldinga).
+
+## Tarix fayli (`tarix.py`)
+
+- `.bottarix` — oddiy zip: `tarif.json` va har bot uchun papka (`holat.json`, `odamlar.jsonl`, `guruhlar.jsonl`, `xabarlar.jsonl`, `suhbatlar.jsonl`,
+  `belgilar.json`, `rasm/`, ixtiyoriy `fayl/`). O'lchov: 32 305 xabar → 2,1 MB, 0,7 soniya.
+- Token ham, `.session` ham kirmaydi: bitta sessiya ikki kompyuterda ishlatilsa Telegram uni yopib qo'yadi. `pts` va `langar` esa kiradi:
+  token kiritilgach faqat fayl saqlangandan keyingi hodisalar olinadi. `access_hash` bot akkauntiga tegishli, shuning uchun boshqa kompyuterda ham yaraydi.
+- Ochishda fayl avval oxirigacha tekshiriladi (buzilgan bo'lsa hech narsa yozilmaydi), keyin bor ma'lumotga qo'shiladi: xabar, belgi va izohlar
+  o'chmaydi, bir xil xabarning yangiroq ko'rinishi qoladi. Ochilgan bot tokensiz ham ko'rinadi (`meta.tarixdan`), token esa keyin so'raladi.
+- API: `/api/tarix` (saqlash, holati, bekor qilish), `/api/tarix_yukla` (ochish). `.bottarix` fayllari repoga kirmaydi (`.gitignore`).
+
+## Yuklab olish va profil
+
+- `yuklash.py`: fayl to'g'ridan-to'g'ri «Yuklanmalar\Bot oynasi» ga o'z nomi bilan tushadi, yuklanayotganda nomi oxirida `.yuklanmoqda` turadi.
+  512 KB li bo'laklar uchtadan, orasida `YUK_ORA` me'yori bilan (sekundiga ≈12 bo'lak, hamma fayllarga umumiy). 30.12.2026 da o'lchandi: oldin 0,7 MB/s,
+  chegarasiz 7,9 MB/s, lekin 5–6 soniyada FLOOD; me'yor bilan 4,5–6 MB/s va 240 MB da birorta FLOOD yo'q. FLOOD baribir kelsa oraliq 1,5 barobar
+  uzayadi va 8 soniyadan keyin asta tiklanadi (`FLOOD_PREMIUM_WAIT` ham shu yo'lda: u `FloodWaitError` avlodi emas, `_KUT_XATO` bilan ushlanadi). Bir botda birga 2 ta fayl,
+  navbat 100 ta, oxirgi 200 tasi `meta.yuklangan` da eslab turiladi. Ishga tushadigan turlar (`XAVFLI`) ilovadan ochilmaydi, faqat papkada ko'rsatiladi.
+  Ilovadan chiqishda yuklanayotgan fayl bo'lsa so'raladi (`/api/holat` dagi `olish`).
+- `profil.py`: `hisob()` — bazadan darrov (yozishma soni, faolligi, media, umumiy guruhlar), `profil_tg()` — Telegram'dan (o'zi haqida, tug'ilgan kuni, kanali,
+  30 tagacha profil rasmi); javobi bazada qoladi va 10 daqiqa qayta so'ralmaydi. API: `/api/profil`, `/api/profil_rasm`.
 
 ## Botning o'z bazasidan ro'yxat
 
@@ -279,9 +307,9 @@ Yangi joy qo'shilganda shu tayyor bo'laklar ishlatiladi, yangi uslub o'ylab topi
 - Token saqlanmaydi. Ichki server faqat shu kompyuterdan ochiladi (127.0.0.1) va faqat ilova oynasiga javob beradi:
   har ishga tushishda yangi tasodifiy kalit beriladi, brauzerdan ochilsa «Ruxsat yo'q».
 - Ilova alohida sessiya bo'lib ulanadi: botning tokeni va sozlamalari o'zgarmaydi, xabarlaridan esa faqat siz tahrirlagan yoki o'chirgani.
-  Yagona ta'sir — eski xabarlarni o'qish cheklovi umumiy (yuqoridagi bo'limga qarang).
+  Yagona ta'sir — eski usulda o'qish cheklovi umumiy (yuqoridagi bo'limga qarang); tez yo'l bunga tegmaydi.
 - «Bu botni olib tashlash» ilovaning sessiyasini yopadi; botning o'zi va tokeni o'zgarmaydi.
-- `.session` faylini boshqa kompyuterga ko'chirmang — har kompyuterda token bilan alohida kiring.
+- `.session` faylini boshqa kompyuterga ko'chirmang — har kompyuterda token bilan alohida kiring. Yozishmalar tarix fayli bilan ko'chadi.
 
 ## Boshqa kompyuterda
 
@@ -300,7 +328,7 @@ Bot oynasi.exe  (qobiq\Qobiq.cs — C#, .NET Framework 4.8, WebView2)
    ▼
 tizim\pythonw.exe kod\ilova.py --oynasiz --qol --port P --data D --ota <jarayon>
    │  ilova.py — lokal server (aiohttp), tg.py — Telegram (Telethon), baza.py — SQLite (WAL, FTS5), azolar.py — ro'yxat qo'shish,
-   │  eksport.py — suhbatni faylga saqlash va zaxira fayli
+   │  eksport.py — suhbatni faylga saqlash va zaxira fayli, farq.py — tez o'qish, yuklash.py — yuklab olish, tarix.py — tarix fayli, profil.py — profil
    ▼
 oyna.html / oyna.css / oyna.js — ko'rinish (kutubxonasiz, qat'iy CSP)
 ```
@@ -308,6 +336,15 @@ oyna.html / oyna.css / oyna.js — ko'rinish (kutubxonasiz, qat'iy CSP)
 - Belgilar bazada: `dialogs` (`korilgan`, `belgi`, `qadalgan`, `arxiv`, `ovozsiz`, `izoh`, `last_in`, `javob_k`, `kuzat`, `kuzat_k`), `users.toxtatgan`,
   `messages.ent`, `messages.qol` (shu ilovadan qo'lda yozilgan), `jild`, `jild_azo`, `tayyor` va `belgi_kut` jadvallari; `meta.oqil_asos` — shu raqamgacha hamma xabar o'qilgan. Eski baza ilova
   ochilganda o'zi kengayadi (`baza.py`, `_kengaytir`).
+- Bitta bazaga faqat bitta ulanish yozadi (`Baza.c`), qolganlari o'qiydi. Yozuvlar avval `-wal` fayliga tushadi, 4000 bet (16 MB, `WAL_BET`) yig'ilgach asosiy
+  faylga ko'chiriladi. Ko'chirish diskni kutadi: diskni boshqa dastur band qilib turgan payt bittasi 10–35 soniya oladi. SQLite buni odatda yozayotgan
+  ulanishning o'zida qiladi va 2.9.0 gacha ilova shu payt qotib turardi. Endi alohida oqimda ketadi (`baza.py`, `Yozuvchi`): 30.12.2026 da bir xil band diskda
+  eng uzun to'xtash 12,7 soniyadan 0,7 soniyaga tushdi. Tez o'qish va tarix faylini ochish shu payt kutib turadi, kartada «Disk band, kutilyapti» yoziladi.
+- Ko'chirish qoidasi: uni faqat yozuvchining o'zi, commit tugagach va jurnalda hali ko'chirilmagan bet bor paytda boshlaydi, bir vaqtda bittadan ko'p emas.
+  SQLite 3.51.3 gacha (ilovada 3.50.4) hammasi ko'chirib bo'lingan jurnalda ko'chirish boshlanib, ayni lahzada yozuvchi jurnalni boshidan boshlasa baza
+  buzilishi mumkin (sqlite.org/wal.html, 11-bo'lim); bu qoida bilan bunday lahza bo'lmaydi. Shuning uchun `wal_checkpoint` ni boshqa joydan chaqirmang.
+- Telethon sessiyasi ham WAL jurnalda (`tg.py`, `_Sessiya`): Telethon uni har daqiqada asosiy oqimda saqlaydi, odatdagi jurnalda har saqlash diskni bir necha
+  marta kutib, band payt ilovani yarim soniyadan bir necha soniyagacha to'xtatardi (o'lchandi: 312 ms, endi 0,4 ms).
 - Qobiq ichki qismga `BOTOYNA_KALIT` muhit o'zgaruvchisi orqali kalit beradi va uni veb-oynaga HttpOnly cookie qilib qo'yadi.
 - Sahifa ↔ qobiq: `chrome.webview.postMessage` (sahifadan: `salom`, `mavzu`, `sozla`, `papka`, `yop`, `kichrayt`, `zoom`, `qoy` (nusxa olinganini qo'yish: Ctrl+V bosiladi), `band`, `chiqish`; qobiqdan: `sozlama`, `och`).
 - Bitta ma'lumot papkasida bitta nusxa (`qulf` fayli + nomli mutex). Eski usulda (`pythonw ilova.py`) ishlab turgan
@@ -322,7 +359,7 @@ python -X utf8 yig.py --toliq         + ichidagi Python'ni ham qaytadan yig'adi 
 python -X utf8 yig.py --zip [papka]   + Bot oynasi.zip (api.txt siz; papka berilmasa — ish stoliga)
 ```
 
-- Shu papkadagi `oyna.*`, `ilova.py`, `tg.py`, `baza.py`, `azolar.py`, `eksport.py` — asl nusxa; `Bot oynasi\kod\` ga `yig.py` ko'chiradi.
+- Shu papkadagi `oyna.*`, `ilova.py`, `tg.py`, `farq.py`, `yuklash.py`, `profil.py`, `tarix.py`, `baza.py`, `azolar.py`, `eksport.py` — asl nusxa; `Bot oynasi\kod\` ga `yig.py` ko'chiradi.
 - `oyna.*` o'zgarsa ochiq oyna o'zi yangilanadi; `ilova.py` / `tg.py` / `baza.py` o'zgarsa ilovani yopib qayta oching.
 - `--exe` faqat `qobiq\Qobiq.cs` o'zgarganda kerak. Alohida kompilyator shart emas (Windows'dagi `csc.exe` ishlatiladi);
   WebView2 kutubxonalari `qobiq\webview2\` da.
@@ -337,7 +374,7 @@ python -X utf8 sinov\dv_sinov.py     <papka>   ichki qism: kalit, qidiruv, stati
 python -X utf8 sinov\soxta_sinov.py  <papka>   soxta Telegram bilan o'qish, cheklov, uzilish                      (24)
 python -X utf8 sinov\azolar_sinov.py <papka>   botning o'z ro'yxatini qo'shish                                    (24)
 python -X utf8 sinov\qobiq_sinov.py  <papka> [--qism asosiy|nusxada]   Bot oynasi.exe: oyna, fon, sozlamalar, bildirishnoma, tugmalar, qayta
-                                               ko'tarilish, mikrofon va kamera, ovoz va dumaloq video yozish, «Qo'yish»; ikki qismi bir vaqtda yursa ≈70 s   (54)
+                                               ko'tarilish, mikrofon va kamera, ovoz va dumaloq video yozish, «Qo'yish»; ikki qismi bir vaqtda yursa ≈70 s   (55)
 python -X utf8 sinov\belgi_sinov.py  <papka> [--rasm papka] [--qism nom]   o'qilmagan, qadash, arxiv, jild, menyu, javob, qoralama,
                                                suhbat ichida qidirish: baza, API va sahifa (ko'rinmas Edge); 4 qism birga, ≈35 s   (61)
 python -X utf8 sinov\fayl_sinov.py   <papka> [--rasm papka] [--qism nom]   rasm va fayl yuborish: bo'laklab yuklash, albom, uzilish, bekor
@@ -348,12 +385,15 @@ python -X utf8 sinov\tahrir_sinov.py <papka> [--rasm papka] [--qism nom]   tahri
                                                sahifa (haqiqiy tugma bosishlari, ko'rinmas Edge); 3 qism birga, ≈20 s   (66)
 python -X utf8 sinov\uzat_sinov.py   <papka> [--rasm papka] [--qism nom]   uzatish, ovozli xabar (soxta mikrofon, OGG alohida tekshiriladi), rasm va
                                                fayllar ro'yxati (ko'rinmas Edge); 5 qism birga, ≈25 s                  (72)
-python -X utf8 sinov\ulanish_sinov.py <papka>  birinchi ulanish muvaffaqiyatsiz bo'lsa o'zi qayta urinish, botning ismi va rasmi (soxta Telegram); ≈17 s   (17)
+python -X utf8 sinov\ulanish_sinov.py <papka>  birinchi ulanish muvaffaqiyatsiz bo'lsa o'zi qayta urinish, botning ismi va rasmi (soxta Telegram); ≈17 s   (19)
 python -X utf8 sinov\osilish_sinov.py <papka>  so'rov javobsiz qolsa bot osilib qolmasligi: o'qish, yuborish, matn, Telethon navbati; ≈12 s   (12)
                                                OSILISH_CHEGARASIZ=1 bilan (chegaralar o'chiq) 8 ta XATO berishi kerak — sinov xatoni ushlashining isboti
 python -X utf8 sinov\tiklanish_sinov.py <papka>  Telegram nosozligi (xato yozilmaydi, qayta uriniladi), qayta ulanish bekor qilinmasligi,
                                                «yarim ulangan» mijozni tuzatish; ≈12 s   (18)
                                                TIKLA_ESKI=1 bilan (eski tiklash yo'li) 6 ta XATO berishi kerak
+python -X utf8 sinov\disk_sinov.py   <papka> [--qism nom]   disk band payt qotmaslik: yozuvlarni ko'chirish alohida oqimda, to'xtovsiz yozish-o'qish-ko'chirish,
+                                               yopish va botni olib tashlash, Telethon sessiyasi; 5 qism birga, ≈12 s   (17)
+                                               KOCHIR_ESKI=1 bilan (ko'chirish asosiy oqimda) 2 ta XATO berishi kerak
 python -X utf8 sinov\kesh_sinov.py   <papka> [--qism nom]   fayllar keshi (hajm, tozalash, chegara), 600 dan uzun ro'yxat, statistika so'rovlari,
                                                oynadagi xatolar jurnali, ulanmagan bot holati (ko'rinmas Edge); 2 qism birga, ≈15 s   (23)
 python -X utf8 sinov\javob_sinov.py  <papka> [--rasm papka] [--qism nom]   «Javobsiz» bo'limi va ogohlantirish, kuzatuv so'zlari, bot sozlamalari: baza, API
@@ -369,7 +409,15 @@ python -X utf8 sinov\dumaloq_sinov.py <papka> [--rasm papka] [--qism nom]  dumal
                                                3 qism birga, ≈25 s                                                    (37)
 python -X utf8 sinov\dizayn_sinov.py <papka> [--rasm papka] [--qism nom]   ko'rinish (2.8.0): vaqt matnga tegmasligi, guruhlash, rasm va stiker, tanlash belgisi,
                                                suzuvchi sana, topilgan so'z, ovoz pleyeri, ustki oynalar va Tab, xabarnoma, taqvim, o'ng tugma menyulari,
-                                               ranglarning o'qilishi, tor oyna (ko'rinmas Edge); 5 qism birga, ≈25 s     (52)
+                                               ranglarning o'qilishi, tor oyna (ko'rinmas Edge); 5 qism birga, ≈25 s     (54)
+python -X utf8 sinov\farq_sinov.py   <papka>   eski xabarlarni tez o'qish: uch bosqichi, uzilish va qayta ochish, FLOOD, eski usulga qaytish, disk band holat (soxta Telegram); ≈15 s   (22)
+python -X utf8 sinov\tarix_sinov.py  <papka> [--rasm papka] [--qism nom]   tarix fayli: saqlash, buzilgan fayl, qo'shish, boshqa kompyuterda davom ettirish va
+                                               oynachalari (ko'rinmas Edge); 3 qism birga, ≈20 s                        (45)
+python -X utf8 sinov\yuklash_sinov.py <papka> [--rasm papka] [--qism nom]  yuklab olish: bo'laklar, uzilish, bekor qilish, nomlar, xavfli turlar, ro'yxati va
+                                               fayl kartasi (ko'rinmas Edge); 2 qism birga, ≈20 s                       (49)
+python -X utf8 sinov\profil_sinov.py <papka> [--rasm papka] [--qism nom]   profil oynasi: hisoblar, Telegram javobi, rasmlari, guruh, Esc tartibi (ko'rinmas Edge);
+                                               2 qism birga, ≈10 s                                                    (42)
+python -X utf8 sinov\skan_sinov.py   <papka> [--rasm papka]   o'qilish kartasi: hamma holati, jonli soni, to'xtatish, tanlov, tor oyna (ko'rinmas Edge); ≈30 s   (21)
 python -X utf8 sinov\zip_sinov.py    <papka> [tayyor.zip]   zip nusxasi: tarkibi, ochib ishga tushirish             (10)
                                                (zip berilsa yig'ilmaydi — aynan o'sha fayl sinaladi, masalan Releases'dan olingani)
 python -X utf8 sinov\qobiq_rasm.py   <papka> <rasmlar papkasi>              sun'iy ma'lumotda ilova sahifalarining rasmlari
@@ -392,6 +440,7 @@ python ilova.py [--port 8930] [--data PAPKA] [--oynasiz] [--qol] [--token-fayl F
 ## Fayllar
 
 `ilova.py` — lokal server · `tg.py` — Telegram (Telethon) · `baza.py` — SQLite · `azolar.py` — ro'yxat qo'shish ·
-`eksport.py` — suhbatni faylga saqlash, zaxira fayli ·
+`eksport.py` — suhbatni faylga saqlash, zaxira fayli · `farq.py` — eski xabarlarni tez o'qish · `yuklash.py` — faylni kompyuterga yuklash ·
+`tarix.py` — tarix fayli · `profil.py` — profil oynasi ma'lumoti ·
 `oyna.html`, `oyna.css`, `oyna.js` — ko'rinish · `qobiq\` — ilova oynasi manbasi (C#) va `O'QING.txt` · `yig.py` — yig'ish ·
 `sinov\` — sinovlar · `Bot oynasi\` — tayyor ilova (`yig.py` natijasi).
