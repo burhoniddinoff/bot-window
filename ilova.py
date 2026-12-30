@@ -72,7 +72,7 @@ log = logging.getLogger("botoyna")
 
 PORT = 8930
 QAYTA_BOSH, QAYTA_ENG = 5.0, 60.0     # ulanib bo'lmasa: qayta urinishlar orasi shuncha soniyadan boshlanib, shunchagacha uzayadi
-VERSIYA = "2.9.0"
+VERSIYA = "2.9.1"
 TARIX_TOKEN = "Tarix ochilgan. Yangi xabarlarni olish va yozish uchun bot tokenini kiriting."
 CHIQISH_KUT = 180          # shuncha soniya oyna so'rov yubormasa — ilova yopiladi
 TOKEN_RE = re.compile(r"(?<![\w:-])(\d{6,12}):([A-Za-z0-9_-]{30,})(?![\w-])")
@@ -191,6 +191,7 @@ class Ilova:
         self.tarix_yol = None
         self.tarix_vaz = None
         self.tarix_fayl = {}                # ochish uchun qabul qilingan fayllar: kalit -> yo'l
+        self.tarix_foiz = None              # bosilgan fayldan nusxa olinyapti: necha foizi ko'chdi
 
     def xabar_keldi(self, d):
         self.yangi_n += 1
@@ -876,11 +877,11 @@ async def h_profil_rasm(req):
 
 
 async def h_tarix(req):
-    """Tarix fayli. GET — botlar va hozirgi ish holati. POST amal: saqla {botlar, rasm, fayl} | och {kalit, botlar} | bekor | papka | yop | tashla {kalit}."""
+    """Tarix fayli. GET — botlar va hozirgi ish holati. POST amal: saqla {botlar, rasm, fayl} | yol {yol} | och {kalit, botlar} | bekor | papka | yop | tashla {kalit}."""
     il = req.app["il"]
     if req.method == "GET":
         if req.query.get("hol") == "1":
-            return _json({"ish": il.tarix})
+            return _json({"ish": il.tarix, "nusxa": il.tarix_foiz})
         botlar = await asyncio.gather(*[_tarix_hisob(b) for _, b in sorted(il.botlar.items()) if b.oq is not None])
         return _json({"ish": il.tarix, "botlar": botlar, "papka": il.yuk_joyi()})
     d = await req.json()
@@ -893,6 +894,8 @@ async def h_tarix(req):
             il.tarix_saqla(idlar, bool(d.get("rasm", True)), bool(d.get("fayl")))
         else:
             il.tarix_och(str(d.get("kalit")), idlar)
+    elif amal == "yol":
+        return await _tarix_yoldan(il, str(d.get("yol") or ""))
     elif amal == "bekor":
         if il.tarix is not None and il.tarix["hol"] == "ketyapti" and il.tarix["ish"] == "saqla":
             il.tarix["bekor"] = True
@@ -913,32 +916,23 @@ async def _tarix_hisob(b):
     return dict(TX.hisob(b), qoldi=sum(h - l + 1 for l, h in b.ish), foto=(b.men or {}).get("rasm"))
 
 
-async def h_tarix_yukla(req):
-    """Tanlangan tarix faylini qabul qiladi (bo'laklab diskka) va ichida nima borligini aytadi. Hali hech narsa qo'shilmaydi."""
-    il, hajm = req.app["il"], _son(req.query, "hajm", 0)
+async def _tarix_qabul(il, hajm, yoz):
+    """Tarix faylini vaqtincha papkaga oladi (yoz(yol) — uni o'sha yerga yozadigan ish) va ichida nima borligini aytadi. Hali hech narsa qo'shilmaydi."""
     if hajm <= 0:
-        raise Xato("Fayl bo'sh.")
+        raise Xato("Fayl bo'sh. U hali yuklab bo'linmagan bo'lsa, tugagach qaytadan oching.")
     papka = il._vaqtincha()
     os.makedirs(papka, exist_ok=True)
     TX.joy_tekshir(papka, hajm)
     kalit = secrets.token_hex(8)
-    yol, n, tayyor = os.path.join(papka, kalit + TX.KENG), 0, False
+    yol, tayyor = os.path.join(papka, kalit + TX.KENG), False
     try:
-        with open(yol, "wb") as f:
-            async for qism in req.content.iter_chunked(1 << 20):
-                n += len(qism)
-                if n > hajm:
-                    break
-                await asyncio.to_thread(f.write, qism)
-        if n != hajm:
+        if await yoz(yol) != hajm:
             raise Xato("Fayl to'liq o'qilmadi.")
         d = await asyncio.to_thread(TX.korish, yol)
         for x in d["botlar"]:
             b = il.botlar.get(x["id"])
             x["bor"] = None if b is None or b.oq is None else B.statistika(b.oq)["xabar"]
         tayyor = True
-    except (ConnectionError, ClientError):
-        raise Xato("Fayl to'liq o'qilmadi.") from None
     finally:
         if not tayyor:
             try:
@@ -947,6 +941,45 @@ async def h_tarix_yukla(req):
                 pass
     il.tarix_fayl[kalit] = yol
     return _json(dict(d, kalit=kalit, hajm=hajm))
+
+
+async def h_tarix_yukla(req):
+    """Oynada tanlangan yoki oynaga tashlangan tarix fayli: sahifa yuboradi, bo'laklab diskka yoziladi."""
+    hajm = _son(req.query, "hajm", 0)
+
+    async def yoz(yol):
+        n = 0
+        try:
+            with open(yol, "wb") as f:
+                async for qism in req.content.iter_chunked(1 << 20):
+                    n += len(qism)
+                    if n > hajm:
+                        break
+                    await asyncio.to_thread(f.write, qism)
+        except (ConnectionError, ClientError):
+            raise Xato("Fayl to'liq o'qilmadi.") from None
+        return n
+    return await _tarix_qabul(req.app["il"], hajm, yoz)
+
+
+async def _tarix_yoldan(il, manba):
+    """Windows'da bosilgan tarix fayli (yo'lini ilova oynasi beradi). Nusxasi olinadi: asliga tegilmaydi, fleshka sug'urib olinsa ham ish buzilmaydi."""
+    nom = os.path.basename(manba)
+    if not nom.lower().endswith(TX.KENG):
+        raise Xato("«%s» tarix fayli emas. Nomi «%s» bilan tugaydigan faylni oching." % (nom, TX.KENG))
+
+    def foiz(n):
+        il.tarix_foiz = n
+    try:
+        if not await asyncio.to_thread(os.path.isfile, manba):
+            raise Xato("«%s» topilmadi: ko'chirilgan yoki o'chirilgan." % nom)
+        hajm = await asyncio.to_thread(os.path.getsize, manba)
+        foiz(0)
+        return await _tarix_qabul(il, hajm, lambda yol: asyncio.to_thread(TX.nusxa, manba, yol, foiz))
+    except OSError as e:
+        raise Xato("«%s» o'qilmadi: %s. U hali yuklanayotgan bo'lsa, tugagach qaytadan oching." % (nom, e.strerror or e)) from None
+    finally:
+        il.tarix_foiz = None
 
 
 async def h_kesh(req):

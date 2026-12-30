@@ -5299,7 +5299,7 @@ function txTugadi(p, j) {
     p._qoy([h('div', { class: 'txk' }, h('span', { class: 'txb' }, ikon('belgi', 30)), h('b', { class: 'txn' }, j.nom), h('span', null, hajm(j.hajm) + ' · ' + yukPapka(j.yol))),
       h('div', { class: 'txs' }, h('b', null, 'Boshqa kompyuterda ochish'),
         qadam("Faylni o'sha kompyuterga o'tkazing: fleshka bilan yoki Telegram'dagi «Saqlangan xabarlar» orqali.",
-          'U yerda Bot oynasini oching, tepadagi «⋯» menyusidan «Tarix faylini ochish…» ni tanlang.',
+          "U yerda faylni oching: Bot oynasi o'zi chiqadi. Chiqmasa, uning tepasidagi «⋯» menyusidan «Tarix faylini ochish…» ni tanlang.",
           "Shu botning tokenini bir marta kiriting. Ilova faqat fayl saqlangandan keyin kelgan xabarlarni o'qiydi.")),
       h('p', { class: 'sizoh' }, "U yerdagi Bot oynasi 2.9 yoki undan yangi bo'lishi kerak. Fayldagi yozishmalar parol bilan yopilmagan, boshqalarga bermang.")],
     [['Yopish', p._yop], ["Papkada ko'rsatish", () => txAyt({ amal: 'papka' }).catch(e => xabarBer(e.message)), 'asosiy']]);
@@ -5412,6 +5412,18 @@ async function txOqi(p, f) {
     else txXato(p, (x.response && x.response.xato) || "Faylni o'qib bo'lmadi.", tarixOch);
   };
   x.send(f);
+}
+async function tarixYoldan(yol) {
+  // faylning o'zi bosilgan (Telegram'da, papkada) va Windows uni ilovaga bergan: tanlash shart emas, ichidagi botlar darrov ko'rsatiladi
+  const nom = yol.split(/[\\/]/).pop();
+  kmYop();
+  if (txKuz) { xabarBer('Hozir boshqa tarix fayli bilan ishlanyapti. U tugagach, «' + nom + '» ni yana oching.', 7000); return; }
+  const p = txOyna('Tarix faylini ochish'), chiz = foiz => { if (tx === p && p._hol) txJarayon(p, { ish: 'oqi', foiz, matn: nom }); };
+  txJarayon(p, { ish: 'oqi', foiz: 0, matn: nom });
+  const soat = setInterval(() => api('/api/tarix?hol=1').then(r => { if (r.nusxa) chiz(r.nusxa); }).catch(() => {}), 400);      // katta faylda foizi yurib turadi
+  let d;
+  try { d = await txAyt({ amal: 'yol', yol }); } catch (e) { if (tx === p) txXato(p, e.message, () => tarixYoldan(yol)); return; } finally { clearInterval(soat); }
+  if (tx === p) txKorsat(p, d, { name: nom }); else txAyt({ amal: 'tashla', kalit: d.kalit }).catch(() => {});
 }
 function txKorsat(p, d, f) {
   let olindi = false;
@@ -5563,6 +5575,7 @@ if (qobiq) qobiq.addEventListener('message', e => {
   const d = e.data || {};
   if (d.tur === 'sozlama') { S.soz = d; sozChiz(); }
   else if (d.tur === 'och') tashqiOch(Number(d.bot), Number(d.peer), d.bolim || '');
+  else if (d.tur === 'tarix' && d.yol) tarixYoldan(String(d.yol));
 });
 
 // ---------------------------------------------------------------- klaviatura: Telegram Desktop'dagi tugmalar

@@ -532,6 +532,19 @@ def _fayl_chiqar(z, bid, papka):
     return sanoq["rasm"], sanoq["fayl"]
 
 
+def nusxa(manba, yol, foiz):
+    """Bosilgan tarix faylidan nusxa oladi; foiz(n) — necha foizi ko'chgani. Qaytaradi: ko'chgan hajmi."""
+    hajm, n = os.path.getsize(manba), 0
+    with open(manba, "rb") as f, open(yol, "wb") as g:
+        while True:
+            q = f.read(4 << 20)
+            if not q:
+                return n
+            g.write(q)
+            n += len(q)
+            foiz(min(99, n * 100 // max(1, hajm)))
+
+
 def joy_tekshir(papka, kerak):
     bosh = shutil.disk_usage(papka).free
     if bosh < kerak + JOY_ZAXIRA:

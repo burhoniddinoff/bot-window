@@ -82,8 +82,9 @@ YOZISHMALARNI BOSHQA KOMPYUTERGA KO'CHIRISH
   1. Bu yerda: ⋯ → «Tarixni faylga saqlash…» (bitta bot yoki hammasi).
   2. Faylni (.bottarix) fleshka yoki Telegram orqali olib o'ting. Ichida yozishmalar bor,
      begonaga bermang. Token va kirish kaliti faylga kirmaydi.
-  3. U yerda: ⋯ → «Tarix faylini ochish…» yoki faylni oynaga tashlang, keyin tokenni bir
-     marta kiriting. Faqat fayldan keyin yozilganlar o'qiladi.
+  3. U yerda faylni bosing: Bot oynasi o'zi ochilib, ichidagi botlarni ko'rsatadi (ilova u
+     yerda kamida bir marta ochilgan bo'lsin). Boshqa yo'li: ⋯ → «Tarix faylini ochish…».
+     Keyin tokenni bir marta kiriting: faqat fayldan keyin yozilganlar o'qiladi.
 
 
 MUHIM

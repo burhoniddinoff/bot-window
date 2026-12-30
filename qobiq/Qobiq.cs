@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.IO.Pipes;
 using System.Net.Http;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -31,6 +32,8 @@ static class Win
 {
     [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int pid);
+    [DllImport("shell32.dll")] public static extern void SHChangeNotify(int hodisa, uint turi, IntPtr a, IntPtr b);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd, int cmd);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr CreateJobObject(IntPtr attr, string name);
     [DllImport("kernel32.dll", SetLastError = true)] public static extern bool SetInformationJobObject(IntPtr job, int cls, IntPtr info, uint len);
@@ -407,6 +410,39 @@ class Dvigatel
     }
 }
 
+// Tarix fayli (.bottarix) Windows'da shu ilovaga bog'lanadi: fayl bosilganda (Telegram'da, papkada) Bot oynasi ochiladi.
+// Faqat shu foydalanuvchi uchun (HKCU). Har ishga tushishda qaraladi: ilova papkasi ko'chirilgan bo'lsa yo'li o'zi to'g'rilanadi.
+static class FaylTuri
+{
+    static bool Yoz(string yol, string nom, string qiymat)
+    {
+        using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Classes\" + yol))
+        {
+            if (k.GetValue(nom) as string == qiymat) return false;
+            k.SetValue(nom, qiymat);
+            return true;
+        }
+    }
+
+    public static void Bogla(string keng, string tur, string qoshimcha)
+    {
+        try
+        {
+            string exe = Application.ExecutablePath;
+            // kengaytmaning o'zi eng oxirida yoziladi: yarim yo'lda uzilsa ham Windows yo'q ilovani ko'rsatib qolmaydi
+            bool ozgardi = Yoz(tur, "", "Bot oynasi tarix fayli");
+            ozgardi |= Yoz(tur + @"\DefaultIcon", "", exe + ",0");
+            ozgardi |= Yoz(tur + @"\shell\open\command", "", "\"" + exe + "\" " + qoshimcha + "\"%1\"");
+            ozgardi |= Yoz(keng + @"\OpenWithProgids", tur, "");
+            ozgardi |= Yoz(keng, "", tur);
+            if (!ozgardi) return;
+            Win.SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);        // SHCNE_ASSOCCHANGED: Explorer darrov bilsin
+            Jurnal.Yoz("tarix fayli (" + keng + ") shu ilovaga bog'landi");
+        }
+        catch (Exception e) { Jurnal.Yoz("tarix fayli bog'lanmadi: " + e.Message); }
+    }
+}
+
 class Oyna : Form
 {
     static readonly JavaScriptSerializer js = new JavaScriptSerializer();
@@ -433,6 +469,7 @@ class Oyna : Form
     Color fon;
     string asos = "";
     long bildBot, bildPeer, ochBot, ochPeer;
+    string ochTarix;        // Windows'da bosilgan tarix fayli: sahifa tayyor bo'lgach unga beriladi
     string bildBolim = "", ochBolim = "";       // bildirishnoma qaysi bo'limga tegishli (javobsiz, kuzatuv): bosilganda o'sha bo'lim ochiladi
     DateTime oxirgiBild = DateTime.MinValue, qaytaVaqt = DateTime.MinValue;
     int kutganBild, qaytaSoni;
@@ -837,6 +874,7 @@ class Oyna : Form
                 band = false;
                 SozlamaYubor();
                 SuhbatOch();
+                TarixOch();
                 break;
             case "sinov_bos":           // faqat avtomatik sinovda: oxirgi bildirishnoma bosilgandek
                 if (sinov) BildirBosildi();
@@ -943,6 +981,23 @@ class Oyna : Form
         var x = new Dictionary<string, object>();
         x["tur"] = "och"; x["bot"] = ochBot; x["peer"] = ochPeer; x["bolim"] = ochBolim;
         ochBot = 0;
+        Yubor(x);
+    }
+
+    public void TarixFayl(string yol)
+    {
+        ochTarix = yol;
+        Korsat();
+        TarixOch();
+    }
+
+    void TarixOch()
+    {
+        // tarix fayli bosilgan: ichida nima borligini sahifa ko'rsatadi (oyna hali yuklanmagan bo'lsa «salom» kelganda)
+        if (ochTarix == null || veb == null || !sahifaTayyor) return;
+        var x = new Dictionary<string, object>();
+        x["tur"] = "tarix"; x["yol"] = ochTarix;
+        ochTarix = null;
         Yubor(x);
     }
 
@@ -1172,11 +1227,51 @@ static class Dastur
         }
     }
 
+    // Ilova ochiq turganda yana bir fayl bosilsa, ikkinchi nusxa faylning yo'lini shu quvur orqali birinchisiga beradi va yopiladi
+    static void Quvur(string nom, Oyna oyna)
+    {
+        bool aytildi = false;
+        while (true)
+        {
+            try
+            {
+                using (var s = new NamedPipeServerStream(nom, PipeDirection.In, 1))
+                {
+                    s.WaitForConnection();
+                    string yol;
+                    using (var r = new StreamReader(s, Encoding.UTF8)) yol = r.ReadToEnd();
+                    if (yol != "") oyna.BeginInvoke((Action)delegate { oyna.TarixFayl(yol); });
+                }
+            }
+            catch (Exception e)
+            {
+                if (!aytildi) Jurnal.Yoz("fayl qabul qilish: " + e.Message);
+                aytildi = true;
+                Thread.Sleep(3000);
+            }
+        }
+    }
+
+    static bool FaylBer(string nom, string yol)
+    {
+        try
+        {
+            using (var c = new NamedPipeClientStream(".", nom, PipeDirection.Out))
+            {
+                c.Connect(5000);        // birinchi nusxa hozirgina ochilayotgan bo'lsa, tayyor bo'lishini kutadi
+                byte[] b = Encoding.UTF8.GetBytes(yol);
+                c.Write(b, 0, b.Length);
+            }
+            return true;
+        }
+        catch (Exception e) { Jurnal.Yoz("fayl ishlab turgan oynaga berilmadi: " + e.Message); return false; }
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
-        string data = null;
-        bool fonda = false, dev = false, sinov = false;
+        string data = null, fayl = null;
+        bool fonda = false, dev = false, sinov = false, tur = false;
         int cdp = 0, port = 8930;
         Rectangle? joy = null;
         for (int i = 0; i < args.Length; i++)
@@ -1185,6 +1280,7 @@ static class Dastur
             if (a == "--fon") fonda = true;
             else if (a == "--dev") dev = true;                      // ishlab chiquvchi vositalari (F12)
             else if (a == "--sinov") sinov = true;                  // avtomatik sinov uchun
+            else if (a == "--tur") tur = true;                      // sinovda ham fayl turi bog'lansin (boshqa nom bilan)
             else if (a == "--data" && keyingi != null) { data = keyingi; i++; }
             else if (a == "--port" && keyingi != null) { int.TryParse(keyingi, out port); i++; }
             else if (a == "--cdp" && keyingi != null) { int.TryParse(keyingi, out cdp); i++; }
@@ -1196,7 +1292,12 @@ static class Dastur
                     joy = new Rectangle(x, y, w, h);
                 i++;
             }
+            else if (a != "" && !a.StartsWith("--"))                // bosilgan yoki yorliqqa tashlangan fayl
+            {
+                try { fayl = Path.GetFullPath(a); } catch (Exception) { }
+            }
         }
+        bool odatiy = data == null && !dev && !sinov;
         if (port < 1024 || port > 65000) port = 8930;
         if (string.IsNullOrEmpty(data)) data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "BotOyna");
         data = Path.GetFullPath(data);
@@ -1209,6 +1310,9 @@ static class Dastur
         var mx = new Mutex(true, "Local\\" + nom, out yangi);
         if (!yangi)
         {
+            // oldinga chiqish huquqini ishlab turgan nusxaga beramiz: aks holda Windows uning oynasini orqada qoldirishi mumkin
+            try { Win.AllowSetForegroundWindow(-1); } catch (Exception) { }
+            if (fayl != null && FaylBer(nom + "_fayl", fayl)) return 0;
             try { EventWaitHandle.OpenExisting("Local\\" + nom + "_korsat").Set(); } catch (Exception) { }
             return 0;
         }
@@ -1237,8 +1341,16 @@ static class Dastur
         });
         t.IsBackground = true;
         t.Start();
+        var q2 = new Thread((ThreadStart)delegate { Quvur(nom + "_fayl", oyna); });
+        q2.IsBackground = true;
+        q2.Start();
 
         oyna.Boshla();
+        if (fayl != null) oyna.TarixFayl(fayl);
+        // sinovda boshqa nom: foydalanuvchining haqiqiy sozlamasiga tegmaydi; boshqa ma'lumot papkasi bilan ochilgan nusxa ham bog'lamaydi
+        string sq = "--sinov --data \"" + data + "\" ";
+        if (odatiy) ThreadPool.QueueUserWorkItem(delegate { FaylTuri.Bogla(".bottarix", "BotOynasi.Tarix", ""); });
+        else if (sinov && tur) ThreadPool.QueueUserWorkItem(delegate { FaylTuri.Bogla(".bottarixsinov", "BotOynasi.TarixSinov", sq); });
         Application.Run();
         GC.KeepAlive(mx);
         GC.KeepAlive(dastak);
