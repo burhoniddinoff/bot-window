@@ -24,8 +24,8 @@ conversation is on the right, and what you type goes out in the bot's name.
 - **Search** in names, usernames, notes and the text of all messages.
 - **Statistics:** new people, messages by day and hour, and who writes the most.
 - **Order:** unread counters, pinned and archived chats, folders, notes, and the keyboard shortcuts of Telegram Desktop.
-- **Moving to another computer:** all conversations of a bot can be saved to one file. Open it on the other computer, and the old
-  messages do not have to be read again.
+- **Moving to another computer:** all conversations of a bot can be saved to one file. Click that file on the other computer, in
+  Telegram or in a folder: the app opens and shows the bots inside, and the old messages do not have to be read again.
 
 <img src="docs/rasm/statistika.png" width="860" alt="Statistics page: new people, people who wrote, incoming messages, the bot's answers, and a chart by day">
 
@@ -67,7 +67,7 @@ You need Windows and Python 3.13 with `telethon`, `aiohttp` and `cryptg`.
 
 ```
 python -X utf8 yig.py --toliq                              # builds the "Bot oynasi" folder
-python -X utf8 sinov\fayl_sinov.py <an empty folder>       # one of 26 test files, 1,039 checks in total
+python -X utf8 sinov\fayl_sinov.py <an empty folder>       # one of 26 test files, 1,058 checks in total
 ```
 
 The window is written in C# with WebView2 and is compiled with the `csc.exe` that comes with Windows. The tests use sample data

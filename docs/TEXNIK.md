@@ -5,6 +5,7 @@ Umumiy tanishuv: [README.uz.md](../README.uz.md)
 Bot tokeni bilan kirib, botga yozgan odamlar ro'yxatini, yozishmalarni va statistikani ko'rsatadigan Windows ilovasi.
 Chapda — yozganlar (ism, @username, oxirgi xabar), o'ngda — yozishma, pastda — bot nomidan javob.
 
+Versiya 2.9.1 (30.12.2026): tarix fayli Windows'da ilovaga bog'lanadi: bosilganda (Telegram'da, papkada) Bot oynasi ochiladi va ichidagi botlarni ko'rsatadi.
 Versiya 2.9.0 (30.12.2026): tarix fayli (`.bottarix`) — hamma yozishmani boshqa kompyuterga ko'chirish; eski xabarlarni hodisalar tarixi bo'yicha tez o'qish (`farq.py`) va o'qilish kartasi; faylni «Yuklanmalar» ga yuklab olish, foizi va tezligi bilan (`yuklash.py`); profil oynasi (`profil.py`); ko'rinishda sayqallar.
 Versiya 2.8.0 (26.12.2026): ko'rinish — xabarlar (vaqt matn yonida, guruhlash, ramkasiz rasm va stiker, tanlash belgisi, suzuvchi sana, topilgan so'z), o'z ovoz pleyeri, o'zbekcha taqvim va o'ng tugma menyulari, ustki oynalar (sarlavha va tugma joyida, Tab ichida), tor oyna, o'qiladigan ranglar.
 Versiya 2.7.2 (25.12.2026): tuzatish — Telegram serverining o'z nosozligi vaqtinchalik holat deb olinadi (xato yozilmaydi, shoshmasdan qayta uriniladi); qayta ulanish yarim yo'lda bekor qilinmaydi, «yarim ulangan» mijoz o'zi tuzatiladi.
@@ -151,7 +152,12 @@ ro'yxat bermaydi, shuning uchun hech narsa yuborilmaydi. Ataylab qo'shilmagan yo
   token kiritilgach faqat fayl saqlangandan keyingi hodisalar olinadi. `access_hash` bot akkauntiga tegishli, shuning uchun boshqa kompyuterda ham yaraydi.
 - Ochishda fayl avval oxirigacha tekshiriladi (buzilgan bo'lsa hech narsa yozilmaydi), keyin bor ma'lumotga qo'shiladi: xabar, belgi va izohlar
   o'chmaydi, bir xil xabarning yangiroq ko'rinishi qoladi. Ochilgan bot tokensiz ham ko'rinadi (`meta.tarixdan`), token esa keyin so'raladi.
-- API: `/api/tarix` (saqlash, holati, bekor qilish), `/api/tarix_yukla` (ochish). `.bottarix` fayllari repoga kirmaydi (`.gitignore`).
+- Fayl bosilganda (2.9.1): `FaylTuri` (`Qobiq.cs`) har ishga tushishda `HKCU\Software\Classes\.bottarix` → `BotOynasi.Tarix` yozuvini qaraydi, ilova papkasi
+  ko'chgan bo'lsa yo'lini to'g'rilaydi (`--data`, `--dev`, `--sinov` bilan ochilgan nusxa tegmaydi). Windows ilovani fayl yo'li bilan ochadi. Ilova ochiq
+  bo'lsa ikkinchi nusxa yo'lni nomli quvur (`BotOynasi_<xesh>_fayl`) orqali birinchisiga beradi, oldinga chiqish huquqini ham o'tkazadi va yopiladi. Yo'l
+  sahifaga («salom» dan keyin) `tur: tarix` xabari bo'lib boradi, `tarixYoldan` uni `amal: yol` bilan so'raydi: ichki qism fayldan nusxa oladi, asliga tegilmaydi.
+  Bog'lanishni butunlay olib tashlash (ilova papkasi o'chirilsa): `reg delete HKCU\Software\Classes\.bottarix /f` va `reg delete HKCU\Software\Classes\BotOynasi.Tarix /f`.
+- API: `/api/tarix` (saqlash, holati, bekor qilish; `yol` — bosilgan fayl), `/api/tarix_yukla` (ochish). `.bottarix` fayllari repoga kirmaydi (`.gitignore`).
 
 ## Yuklab olish va profil
 
@@ -323,7 +329,7 @@ Yangi joy qo'shilganda shu tayyor bo'laklar ishlatiladi, yangi uslub o'ylab topi
 
 ```
 Bot oynasi.exe  (qobiq\Qobiq.cs — C#, .NET Framework 4.8, WebView2)
-   │  oyna, soat yonidagi belgi, bildirishnoma, bitta nusxa, sozlama.json, avtostart
+   │  oyna, soat yonidagi belgi, bildirishnoma, bitta nusxa, sozlama.json, avtostart, bosilgan tarix fayli
    │  ichki qismni ishga tushiradi, kuzatadi, qulasa qayta ko'taradi
    ▼
 tizim\pythonw.exe kod\ilova.py --oynasiz --qol --port P --data D --ota <jarayon>
@@ -373,8 +379,9 @@ Hammasi sun'iy ma'lumotda, Telegram'ga chiqmaydi, oynalar ekrandan tashqarida oc
 python -X utf8 sinov\dv_sinov.py     <papka>   ichki qism: kalit, qidiruv, statistika, bildirishnoma manbai      (42 tekshiruv)
 python -X utf8 sinov\soxta_sinov.py  <papka>   soxta Telegram bilan o'qish, cheklov, uzilish                      (24)
 python -X utf8 sinov\azolar_sinov.py <papka>   botning o'z ro'yxatini qo'shish                                    (24)
-python -X utf8 sinov\qobiq_sinov.py  <papka> [--qism asosiy|nusxada]   Bot oynasi.exe: oyna, fon, sozlamalar, bildirishnoma, tugmalar, qayta
-                                               ko'tarilish, mikrofon va kamera, ovoz va dumaloq video yozish, «Qo'yish»; ikki qismi bir vaqtda yursa ≈70 s   (55)
+python -X utf8 sinov\qobiq_sinov.py  <papka> [--qism asosiy|nusxada|fayl]   Bot oynasi.exe: oyna, fon, sozlamalar, bildirishnoma, tugmalar, qayta
+                                               ko'tarilish, mikrofon va kamera, ovoz va dumaloq video yozish, «Qo'yish», bosilgan tarix fayli; qismlari
+                                               bir vaqtda yursa ≈70 s   (66)
 python -X utf8 sinov\belgi_sinov.py  <papka> [--rasm papka] [--qism nom]   o'qilmagan, qadash, arxiv, jild, menyu, javob, qoralama,
                                                suhbat ichida qidirish: baza, API va sahifa (ko'rinmas Edge); 4 qism birga, ≈35 s   (61)
 python -X utf8 sinov\fayl_sinov.py   <papka> [--rasm papka] [--qism nom]   rasm va fayl yuborish: bo'laklab yuklash, albom, uzilish, bekor
@@ -412,7 +419,7 @@ python -X utf8 sinov\dizayn_sinov.py <papka> [--rasm papka] [--qism nom]   ko'ri
                                                ranglarning o'qilishi, tor oyna (ko'rinmas Edge); 5 qism birga, ≈25 s     (54)
 python -X utf8 sinov\farq_sinov.py   <papka>   eski xabarlarni tez o'qish: uch bosqichi, uzilish va qayta ochish, FLOOD, eski usulga qaytish, disk band holat (soxta Telegram); ≈15 s   (22)
 python -X utf8 sinov\tarix_sinov.py  <papka> [--rasm papka] [--qism nom]   tarix fayli: saqlash, buzilgan fayl, qo'shish, boshqa kompyuterda davom ettirish va
-                                               oynachalari (ko'rinmas Edge); 3 qism birga, ≈20 s                        (45)
+                                               oynachalari (ko'rinmas Edge); 3 qism birga, ≈20 s                        (53)
 python -X utf8 sinov\yuklash_sinov.py <papka> [--rasm papka] [--qism nom]  yuklab olish: bo'laklar, uzilish, bekor qilish, nomlar, xavfli turlar, ro'yxati va
                                                fayl kartasi (ko'rinmas Edge); 2 qism birga, ≈20 s                       (49)
 python -X utf8 sinov\profil_sinov.py <papka> [--rasm papka] [--qism nom]   profil oynasi: hisoblar, Telegram javobi, rasmlari, guruh, Esc tartibi (ko'rinmas Edge);
@@ -429,13 +436,13 @@ python -X utf8 sinov\haqiqiy_olchov.py %USERPROFILE%\BotOyna <papka>        haqi
 ## Buyruq satri
 
 ```
-"Bot oynasi.exe" [--fon] [--data PAPKA] [--port 8930] [--dev]
+"Bot oynasi.exe" [FAYL.bottarix] [--fon] [--data PAPKA] [--port 8930] [--dev]
 python ilova.py [--port 8930] [--data PAPKA] [--oynasiz] [--qol] [--token-fayl FAYL]
 ```
 
 - `--fon` — oynasiz, fonda ochiladi (avtostart shuni ishlatadi) · `--dev` — brauzer asboblari (F12) yoqiladi.
 - `--token-fayl` — fayl ichidagi token bilan botni qo'shadi va chiqadi (tokenni oynaga yozmasdan qo'shish uchun; ilova yopiq turganda).
-- `--sinov`, `--cdp N`, `--joy x,y,w,h` — faqat avtomatik sinov uchun.
+- `--sinov`, `--tur`, `--cdp N`, `--joy x,y,w,h` — faqat avtomatik sinov uchun.
 
 ## Fayllar
 

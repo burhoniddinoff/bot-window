@@ -5,7 +5,7 @@ o'ngda yozishma, pastda bot nomidan javob.
 
 <img src="docs/rasm/suhbat.png" width="860" alt="Bot oynasi: chapda botga yozganlar ro'yxati, o'ngda tanlangan odam bilan yozishma, pastda javob yozish maydoni">
 
-**Hozirgi versiya: 2.9.0** · [Yuklab olish](https://github.com/burhoniddinoff/bot-window/releases/latest) · [English](README.md) · [Texnik hujjat](docs/TEXNIK.md)
+**Hozirgi versiya: 2.9.1** · [Yuklab olish](https://github.com/burhoniddinoff/bot-window/releases/latest) · [English](README.md) · [Texnik hujjat](docs/TEXNIK.md)
 
 <img src="docs/rasm/qidiruv.gif" width="760" alt="Jonli ko'rinish: qidiruvga so'z yoziladi, topilgan xabar bosiladi va yozishmaning o'sha joyi ochiladi">
 
@@ -268,11 +268,16 @@ Shu paytda ham yozishmalarni ochib, javob yozaverasiz. Istalgan payt to'xtatib, 
 
 1. O'qib bo'lingan kompyuterda: chap tepadagi `⋯` → «Tarixni faylga saqlash…». Bitta bot yoki hammasi birga saqlanadi.
 2. Faylni (`.bottarix`) fleshka yoki Telegram orqali olib o'ting.
-3. Ikkinchi kompyuterda: `⋯` → «Tarix faylini ochish…» (yangi ilovada kirish oynasining pastida) yoki faylni oynaga tashlang.
+3. Ikkinchi kompyuterda faylni bosing (Telegram'da yoki papkada): Bot oynasi o'zi ochilib, ichidagi botlarni ko'rsatadi,
+   «Yozishmalarni qo'shish» ni bosasiz. Buning uchun ilova u yerda kamida bir marta ochilgan bo'lsin. Boshqa yo'li: `⋯` →
+   «Tarix faylini ochish…» (yangi ilovada kirish oynasining pastida) yoki faylni oynaga tashlash.
 4. Bot tokenini bir marta kiriting. Ilova faqat fayl saqlangandan keyin yozilganlarni o'qiydi.
+
+<img src="docs/rasm/tarix_ochish.png" width="600" alt="Tarix fayli bosilganda chiqadigan oynacha: fayl nomi, ichidagi ikki bot, har birining xabar va odamlar soni; biri bu kompyuterda bor, ikkinchisi yangi bot bo'lib qo'shiladi; pastda Yozishmalarni qo'shish tugmasi">
 
 Faylda yozishmalar, odamlar, profil rasmlari, belgilar, izohlar va tayyor javoblar bor. Token va kirish kaliti faylga kirmaydi.
 Ichida yozishmalar borligi uchun uni begonaga bermang. Fayl ochilganda bor ma'lumotga qo'shiladi, hech narsa o'chmaydi.
+Telegram bunday faylni birinchi marta ochishdan oldin so'raydi: qayta so'ramasligini belgilab qo'ysa bo'ladi.
 
 ## 16. Odamning profili
 
