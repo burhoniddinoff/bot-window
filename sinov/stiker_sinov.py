@@ -96,7 +96,7 @@ class Telegram(H.Telegram):
             docs.append(d)
         return types.messages.StickerSet(set=copy.copy(q["set"]), packs=[], keywords=[], documents=docs)
 
-    async def download_media(self, m, file=None, thumb=None):
+    async def download_media(self, m, file=None, thumb=None, progress_callback=None):
         if not isinstance(m, types.Document) or m.id not in self.hujjat:
             return await super().download_media(m, file, thumb)
         await asyncio.sleep(0.002)

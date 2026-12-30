@@ -16,6 +16,7 @@ from telethon import errors, types  # noqa: E402
 
 import soxta_sinov as SS  # noqa: E402  (soxta Telegram; vaqtni ham tezlashtiradi)
 import ilova as I  # noqa: E402
+import tarix as TX  # noqa: E402
 import tg  # noqa: E402
 
 PAPKA = os.path.abspath(sys.argv[1])
@@ -32,7 +33,7 @@ class Mijoz(SS.Soxta):
 
     def __init__(self, sess, api_id, api_hash, **k):
         super().__init__(300)
-        self.ulangan = False
+        self.ulangan, self.token = False, None
         Mijoz.nusxa.append(self)
 
     async def connect(self):
@@ -53,6 +54,9 @@ class Mijoz(SS.Soxta):
             Mijoz.kirish.pop(0)
             return False
         return True
+
+    async def sign_in(self, bot_token):
+        self.token = int(bot_token.split(":")[0])
 
     async def get_me(self):
         if Mijoz.kirish:
@@ -173,6 +177,40 @@ async def main():
     n = len(Mijoz.urinish)
     await asyncio.sleep(1.5)
     belgi("ilova yopilgach urinish to'xtadi", len(Mijoz.urinish) == n and not il.ulash, "%d -> %d" % (n, len(Mijoz.urinish)))
+
+    # 6. tarixi boshqa kompyuterdan fayl bilan kelgan bot: ro'yxatda turadi, token kiritilsa ulanadi va eskisini qaytadan o'qimaydi
+    tozala()
+    il, b = await yangi_ilova()
+    await kut(lambda: b.holat == "tayyor" and b.skan()["hol"] in ("tugadi", "chegara") and not b.skan()["qoldi"], 10)
+    bor = dict(b.oq.execute("SELECT id, text FROM messages").fetchall())
+    yol = os.path.join(PAPKA, "kochir.bottarix")
+    TX.saqla(yol, [(b.id, b.db_yol, b.men, PAPKA)], "sinov")
+    await il.yop()
+    papka2 = os.path.join(PAPKA, "ikkinchi")
+    os.makedirs(papka2)
+    tozala()
+    il = I.Ilova(papka2, True)
+    il.api = (1, "x")
+    il.boshla()
+    il.tarix_fayl["k"] = yol
+    il.tarix_och("k", {BOT})
+    await kut(lambda: il.tarix["hol"] != "ketyapti", 10)
+    h1 = (il.tarix["hol"], il.botlar[BOT].holat, il.tarix["natija"][0]["yangi"] if il.tarix.get("natija") else il.tarix)
+    await il.yop()
+    il = I.Ilova(papka2, True)
+    il.api = (1, "x")
+    il.boshla()
+    b = il.botlar.get(BOT)
+    ochildi = b is not None and b.holat == "token" and b.men["username"] == "sinov_bot" and not Mijoz.urinish
+    belgi("tarixi fayldan ochilgan bot ilova qayta ochilganda ham ro'yxatda, o'zi ulanishga urinmaydi", h1 == ("tayyor", "token", True) and ochildi, "%s" % (h1,))
+    Mijoz.kirish = [False]
+    b2 = await il.kir("%d:AAE%s" % (BOT, "x" * 32))
+    await kut(lambda: not b2.skan()["qoldi"], 5)
+    c = b2.client
+    bor2 = dict(b2.oq.execute("SELECT id, text FROM messages").fetchall())
+    belgi("token kiritilgach ulanadi: yozishmalari joyida, eskisi qaytadan so'ralmaydi", b2 is b and b.holat == "tayyor" and c.token == BOT and b.baza.meta("tarixdan") is None and all(bor2.get(i) == t for i, t in bor.items()) and len(bor) > 40
+          and sum(x[1] for x in c.jurnal) < 60, "%d xabar, qaytadan so'ralgani %d ta" % (len(bor2), sum(x[1] for x in c.jurnal)))
+    await il.yop()
 
     # 6. kutish paytida token bilan kirildi: fon urinishi bilan to'qnashmaydi
     tozala()

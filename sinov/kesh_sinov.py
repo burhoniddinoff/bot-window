@@ -167,7 +167,7 @@ async def q_sahifa(w, b, s, il, yozuv):
 
     # --- kesh: sozlamalardagi bo'lim
     await sozlama_och(w)
-    v = await w.js("return [$q('#keshh').textContent, $q('#kesht').disabled, $q('#sozq').innerText.includes('2.00 GB dan oshsa')]")
+    v = await w.js("return [$q('#keshh').textContent, $q('#kesht').disabled, $q('#sozq').innerText.includes('2,00 GB dan oshsa')]")
     belgi("sozlamalar: kesh bo'sh — «bo'sh», tugma o'chiq, chegara yozilgan", v == ["bo'sh", True, True], "%s" % v)
     await w.js("$q('#sozq .tugma.asosiy').click(); await kutil(() => !$q('#sozq')); qat('Dilnoza').click(); await kutil(() => $h('#xabarlar img').filter(i => i.complete && i.naturalWidth).length >= 3)")
     n_fayl = len([f for f in os.listdir(kesh_papka()) if f.endswith(".jpg")]) if os.path.isdir(kesh_papka()) else 0

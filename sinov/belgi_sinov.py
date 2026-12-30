@@ -442,7 +442,7 @@ async def q_royxat(w, b, s):
       const r = $h('.km').map(m => { const q = m.getBoundingClientRect(); return q.left >= 0 && q.top >= 0 && q.right <= innerWidth && q.bottom <= innerHeight; });
       a.ichida = r; return a;""")
     belgi("o'ng tugma menyusi: kerakli bandlar bor, ekranga sig'adi", isinstance(v, dict) and v.get("b") == [[
-        "O'qilmagan deb belgilash", "Qadash", "Arxivlash", "Ovozsiz qilish", "Jildga qo'shish", "Tanlash", "Izoh yozish…", "@odam_2 dan nusxa olish", "ID raqamidan nusxa olish"]]
+        "O'qilmagan deb belgilash", "Qadash", "Arxivlash", "Ovozsiz qilish", "Jildga qo'shish", "Tanlash", "Profili", "Izoh yozish…", "@odam_2 dan nusxa olish", "ID raqamidan nusxa olish"]]
         and v.get("ich") == ["1 soatga", "8 soatga", "1 kunga", "1 haftaga", "Doimiy"] and v.get("ichida") == [True, True], "%s" % v)
     await w.rasm("2_menyu")
     v = await w.js("""tug($h('.km')[1].querySelector('button'), 'Escape'); await kut(30); const a = $h('.km').length;

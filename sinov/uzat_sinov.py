@@ -393,7 +393,7 @@ async def q_uzat(w, b, s):
     # --- ko'rgichdan
     v = await w.js("""await och('Dilnoza'); await kutil(() => $q('.rasmq')); $q('.rasmq').click(); await kut(60); const t = $h('.kust .ikon').map(e => e.title); $h('.kust .ikon').find(e => e.title === 'Uzatish').click();
       await kutil(() => $h('.uzr .tjq').length); return [t, !!$q('.korgich'), $q('.uzx').textContent]""")
-    belgi("ochilgan rasmni ham uzatsa bo'ladi", v == [["Uzatish", "Yuklab olish", "Yopish (Esc)"], False, "Rasm · Mana chek"], "%s" % v)
+    belgi("ochilgan rasmni ham uzatsa bo'ladi", v == [["Uzatish", "Kompyuterga yuklab olish (Ctrl+S)", "Yopish (Esc)"], False, "Rasm · Mana chek"], "%s" % v)
     await w.bos("Escape")
 
     # --- ilova yangilansa, kutib turgan uzatish yo'qolmaydi
@@ -491,7 +491,7 @@ async def q_ovoz2(w, b, s):
     v += [await w.js("await kutil(() => $q('.yozyoq')); await kut(700); return [ovq(), ochiqMik()]")]
     b.holat = "tayyor"
     b._bildir({P[1]})
-    v += [await w.js("await kutil(() => $q('#matn')); await kut(100); const a = [ovq(), $q('.yoz').offsetHeight]; await kut(300); $h('#botbosh button')[0].click(); await kut(900); a.push(ovq(), ochiqMik()); tug(document.body, 'Escape'); await kutil(ovq); return [...a, ovq()]")]
+    v += [await w.js("await kutil(() => $q('#matn')); await kut(100); const a = [ovq(), $q('.yoz').offsetHeight]; await kut(300); $q('#botbosh button[title=Statistika]').click(); await kut(900); a.push(ovq(), ochiqMik()); tug(document.body, 'Escape'); await kutil(ovq); return [...a, ovq()]")]
     belgi("aloqa uzilib qaytsa yozish davom etadi; statistika ochilsa to'xtaydi, yozilgani suhbatda turadi", v == ["yozilmoqda", ["yozilmoqda", 1], ["yozilmoqda", 0, None, 0, "tayyor"]], "%s" % v)
     await w.js("ovb(\"O'chirish\").click(); await kutil(() => !ovq()); toza()")
 
@@ -569,9 +569,9 @@ async def q_media(w, b, s):
     belgi("katak bosilsa ko'rgich ochiladi: ← → bilan yuriladi, hali yuklanmagan eskilari ham keladi", v == ["1 / 63", "2 / 63", "rasm 1", False, True, "20 / 63", "10 / 63", "rasm 9"], "%s" % v)
 
     # --- fayl, ovoz, havola bo'limlari va o'ng tugma menyusi
-    v = await w.js("""const t = nom => { $h('.mtab button').find(e => e.textContent.startsWith(nom)).click(); }; t('Fayl'); await kutil(() => $h('.mf').length); const a = [$h('.mf b').map(e => e.textContent), $q('.mf').getAttribute('href').startsWith('/api/fayl?bot='), $q('.mf').download, $q('.mf .mm span').textContent.split(' · ').slice(0, 2)];
+    v = await w.js("""const t = nom => { $h('.mtab button').find(e => e.textContent.startsWith(nom)).click(); }; t('Fayl'); await kutil(() => $h('.mf').length); const a = [$h('.mf b').map(e => e.textContent), $q('.mf .fayli').title, $q('.mf .fayli').disabled, $q('.mf .faylh').textContent.split(' · ').slice(0, 2)];
       ong($q('.mf')); await kut(30); a.push(bandlar()[0]); tug($q('.km'), 'Escape'); t('Ovoz'); await kutil(() => $h('.ma').length); a.push($h('.ma b').map(e => e.textContent), $h('.ma audio').length); return a""")
-    belgi("fayl va ovozlar: nomi, hajmi, yuklab olish, joyida tinglash", isinstance(v, list) and v[:4] == [["shartnoma.pdf", "narxlar <b>2026</b>.xlsx"], True, "shartnoma.pdf", ["1.0 MB", "Dilnoza Saidova"]]
+    belgi("fayl va ovozlar: nomi, hajmi, yuklab olish, joyida tinglash", isinstance(v, list) and v[:4] == [["shartnoma.pdf", "narxlar <b>2026</b>.xlsx"], "Yuklab olish", False, ["1,0 MB", "Dilnoza Saidova"]]
           and v[4] == ["Suhbatda ko'rsatish", "Uzatish…", "Faylni saqlash"] and v[5:] == [["Navo — Bahor", "Ovozli xabar"], 2], "%s" % v)
     await w.rasm("media_2_ovoz")
     v = await w.js("""$h('.mtab button')[3].click(); await kutil(() => $h('.mh').length); const a = $h('.mh').map(e => [[...e.querySelectorAll('a')].map(x => x.textContent + '=' + x.href), (e.querySelector('.mht') || {textContent: ''}).textContent.slice(0, 20)]);
@@ -623,7 +623,7 @@ async def q_media(w, b, s):
     v = [await w.js("await kutil(() => $h('.mich > *').length > 1); return [!!$q('#media'), document.activeElement.id]")]
     await w.bos("Ctrl+KeyG")
     v += [await w.js("return !!$q('#media')")]
-    v += [await w.js("$q('#mediat').click(); await kutil(() => $h('.mk').length); $h('#botbosh button')[0].click(); await kut(100); return [!!$q('#media'), $q('#ilova').classList.contains('uch')]")]
+    v += [await w.js("$q('#mediat').click(); await kutil(() => $h('.mk').length); $q('#botbosh button[title=Statistika]').click(); await kut(100); return [!!$q('#media'), $q('#ilova').classList.contains('uch')]")]
     belgi("Ctrl+G ochadi va yopadi, yozish maydonidan chiqmaydi; statistika ochilsa yopiladi", v == [[True, "matn"], False, [False, False]], "%s" % v)
 
     # --- tor oyna, aloqa uzilishi
@@ -635,10 +635,10 @@ async def q_media(w, b, s):
     await w.js("await och('Dilnoza'); $q('#mediat').click(); await kutil(() => $h('.mk img').length)")
     b.holat = "ulanmoqda"
     b._bildir({P[2]})
-    v = [await w.js("await kutil(() => $h('.mk').length && !$h('.mk img').length); return [$h('.mk').length, $h('.mk')[0].disabled]")]
+    v = [await w.js("await kutil(() => $h('.mk').length && !$h('.mk img').length && $h('.mk')[0].disabled); return [$h('.mk').length, $h('.mk')[0].disabled]")]
     b.holat = "tayyor"
     b._bildir({P[2]})
-    v += [await w.js("return [!!(await kutil(() => $h('.mk img').length > 5)), $h('.mk')[0].disabled]")]
+    v += [await w.js("return [!!(await kutil(() => $h('.mk img').length > 5 && !$h('.mk')[0].disabled)), $h('.mk')[0].disabled]")]
     belgi("bot uzilganda rasmlar so'ralmaydi, ulangach o'zi yuklanadi", v == [[45, True], [True, False]], "%s" % v)
 
 

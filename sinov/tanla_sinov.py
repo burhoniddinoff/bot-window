@@ -189,7 +189,7 @@ def saqlash_ichki(b):
     tartib = [h.index('id="x%d"' % i) for i in range(160001, 160009)]
     belgi("HTML fayl: javob, rasm va fayl nomi, tugmalar, xizmat xabari, o'chirilgan va tahrirlangan belgisi, uzatilgani, kun ajratgichlari",
           '<a class="jv" href="#x160002">Qalin, havola va 😀 kursiv</a><div class="md">Rasm · 121 KB</div><div class="m">Mana chek</div>' in h
-          and '<div class="md">Fayl · hisobot &lt;1&gt;.pdf · 3.0 MB</div><div class="tg"><div><span>Ha</span><span>Yo&#x27;q</span></div>' in h
+          and '<div class="md">Fayl · hisobot &lt;1&gt;.pdf · 3,0 MB</div><div class="tg"><div><span>Ha</span><span>Yo&#x27;q</span></div>' in h
           and '<div class="xz" id="x160005">to&#x27;lov qabul qilindi · ' in h and '<div class="x c o" id="x160006">' in h and "o&#x27;chirilgan · tahrirlangan · " in h
           and '<div class="uz">uzatilgan: Yashirin &lt;ism&gt;</div>' in h and "Ovozli xabar · 1:05 · 2 KB" in h and h.count('<div class="kun">') == 2 and tartib == sorted(tartib))
     nom, tana, mime = E.suhbat_fayli(yol, UID, "txt", b.men, S.HOZIR)
@@ -197,7 +197,7 @@ def saqlash_ichki(b):
     belgi("TXT fayl: bloknot ochadigan ko'rinishda (BOM, CRLF), kim va qachon yozgani bilan",
           nom == "Ra'no b Qodirova b %s.txt" % bugun and tana[:3] == b"\xef\xbb\xbf" and b"\n" not in tana.replace(b"\r\n", b"") and t.startswith("Suhbat: Ra'no <b>Qodirova</b> (@rano_q, ID %d)\r\nBot: Sinov boti (@sinov_bot)\r\n8 ta xabar · " % UID)
           and "\r\nRa'no <b>Qodirova</b>, [" in t and "]\r\n[javob: Qalin, havola va 😀 kursiv]\r\n[Rasm · 121 KB]\r\nMana chek\r\n" in t
-          and "[Fayl · hisobot <1>.pdf · 3.0 MB]\r\n[tugma: Ha | Yo'q]\r\n[tugma: <Bekor>]" in t and "— to'lov qabul qilindi — [" in t
+          and "[Fayl · hisobot <1>.pdf · 3,0 MB]\r\n[tugma: Ha | Yo'q]\r\n[tugma: <Bekor>]" in t and "— to'lov qabul qilindi — [" in t
           and "] (tahrirlangan, o'chirilgan)\r\neski narx" in t and "[uzatilgan: Yashirin <ism>]\r\nmanzil https://example.org" in t and "[Ovozli xabar · 1:05 · 2 KB]" in t, t[:60].replace("\r\n", " / "))
     asl = E.BOLAK
     E.BOLAK = 3
@@ -514,7 +514,7 @@ async def q_saqlash(w, b, s):
       return {a, x, o, html: [r.status, t.startsWith('<!DOCTYPE html>'), t.includes('Mana chek'), t.includes('<script'), t.includes('8 ta xabar')], y2: __yuk[1],
         txt: [t2.startsWith("Suhbat: Ra'no <b>Qodirova</b>"), t2.includes('[Rasm · 121 KB]')], n: __yuk.length, yopildi: !oyna2()}""")
     belgi("tanlangan turdagi fayl yuklab olinadi: HTML — yozishma ko'rinishida, TXT — oddiy matn; Esc — hech narsa yuklanmaydi",
-          isinstance(v, dict) and v["a"] == ["/api/eksport?bot=%d&peer=%d&tur=html" % (BOT, UID)] and v["x"] == "Fayl «Yuklamalar» papkasiga tushadi." and v["o"] is None
+          isinstance(v, dict) and v["a"] == ["/api/eksport?bot=%d&peer=%d&tur=html" % (BOT, UID)] and v["x"] == "Fayl «Yuklanmalar» papkasiga tushadi." and v["o"] is None
           and v["html"] == [200, True, True, False, True] and v["y2"] == "/api/eksport?bot=%d&peer=%d&tur=txt" % (BOT, UID) and v["txt"] == [True, True] and v["n"] == 2 and v["yopildi"], "%s" % v)
 
     # --- belgilar zaxirasi: bo'lim, faylga saqlash
@@ -522,7 +522,7 @@ async def q_saqlash(w, b, s):
       return {b: sozb(), t: $h('#sozq .sbolim').find(e => e.querySelector('h4').textContent === 'Belgilar zaxirasi').querySelectorAll('.tugma').length, a: [a.tagName, a.getAttribute('href'), a.hasAttribute('download'), a.textContent],
         y: $q('#zxy').disabled, tur: z.tur, bot: Object.keys(z.botlar), sz: z.botlar[%d].suhbatlar.map(x => [x.peer, !!x.qadalgan, x.izoh, x.jildlar]), tj: z.botlar[%d].tayyor.map(x => x.nom)}""" % (BOT, BOT))
     belgi("sozlamalarda «Belgilar zaxirasi» bo'limi: faylga saqlash, fayldan tiklash, ochiq suhbatga yuborish (suhbat ochilmagan bo'lsa — o'chiq)",
-          isinstance(v, dict) and v["b"] == v0["b"] == ["Ko'rinish", "Javobsiz suhbatlar — @sinov_bot", "Kuzatuv so'zlari — @sinov_bot", "Belgilar zaxirasi", "Yuklangan rasm va fayllar"]
+          isinstance(v, dict) and v["b"] == v0["b"] == ["Ko'rinish", "Javobsiz suhbatlar — @sinov_bot", "Kuzatuv so'zlari — @sinov_bot", "Yozishmalar tarixi", "Belgilar zaxirasi", "Yuklangan rasm va fayllar"]
           and v["t"] == 3 and v["a"] == ["A", "/api/zaxira", True, "Faylga saqlash"] and v0["y"] is True and "suhbatni oching" in v0["yt"] and v["y"] is False
           and v["tur"] == "bot-oynasi-belgilar" and v["bot"] == [str(BOT)] and v["sz"] == [[P[2], True, "Doimiy mijoz", ["Mijozlar"]]] and v["tj"] == ["Salom"], "%s %s" % (v0, v))
     await w.rasm("zaxira")

@@ -4,7 +4,9 @@ oynalar (sarlavha va tugma joyida, Tab, xabarnoma, taqvim, o'ng tugma menyusi, q
 SOXTA Telegram va sun'iy ma'lumot bilan ishlaydi: tarmoqqa chiqmaydi, hech kimga xabar bormaydi, almashish buferiga tegmaydi.
 Ishlatish: python dizayn_sinov.py <bo'sh sinov papkasi> [--rasm <papka>] [--qism ichki|xabar|oyna|menyu|rang]"""
 import asyncio
+import base64
 import datetime
+import io
 import json
 import math
 import os
@@ -13,6 +15,7 @@ import sys
 
 import aiohttp
 from aiohttp import web
+from PIL import Image
 from telethon import types
 
 import belgi_sinov as S
@@ -45,7 +48,7 @@ class Telegram(U.Telegram):
         super().__init__()
         self.ava = []
 
-    async def download_media(self, m, file=None, thumb=None):
+    async def download_media(self, m, file=None, thumb=None, progress_callback=None):
         d = getattr(getattr(m, "media", None), "document", None)
         if d is not None and d.mime_type.startswith("audio/") and hasattr(file, "write"):
             file.write(wav(8, 300 + d.id % 7 * 60))
@@ -269,6 +272,22 @@ async def q_oyna(w, b, s):
             if not yaxshi:
                 r["%s %d" % (nom, eni)] = v
     belgi("hamma oyna tepasidan ochiladi: sarlavha va tugmalar joyida turadi, faqat o'rtasi suriladi, kichik oynaga ham sig'adi", r == {}, "%s" % r)
+
+    # --- hech narsa kesilmagan oynada sarlavha ostida va tugmalar ustida chiziq ko'rinmaydi: ekran 125–200% kattalashtirilganda ham
+    r = {}
+    for z in (1, 1.25, 1.5, 1.75, 2):
+        await w.cdp("Emulation.setDeviceMetricsOverride", width=1240, height=781, deviceScaleFactor=z, mobile=False)
+        for nom, kod in [x for x in OYNALAR if x[0] in ("izoh", "stiker", "bot olib tashlash")]:
+            q = await w.js("await kut(60); %s; await kut(120); const e = $h('body > .parda').pop().querySelector('.oynai'), o = R(e); return [o.x, o.y, o.w, o.h, e.scrollHeight - e.clientHeight]" % kod)
+            im = Image.open(io.BytesIO(base64.b64decode((await w.cdp("Page.captureScreenshot", format="png"))["data"]))).convert("RGB")
+            await w.js("await yopil()")
+            fon = im.getpixel((int((q[0] + 6) * z), int((q[1] - 4) * z)))
+            for chet in (q[1], q[1] + q[3]):
+                for y in range(int(chet * z) - 2, int(chet * z) + 3):
+                    qat = {im.getpixel((x, y)) for x in range(int((q[0] + 6) * z), int((q[0] + q[2] - 6) * z), 9)}
+                    if q[4] <= 0 and len(qat) == 1 and sum(abs(a - b) for a, b in zip(fon, qat.pop())) > 6:
+                        r["%s %d%%" % (nom, z * 100)] = y
+    belgi("hech narsa kesilmagan oynada ortiqcha chiziq yo'q — ekran 100–200% kattalashtirilganda ham", r == {}, "%s" % r)
     await w.olcham(1280, 640)
 
     # --- 5: klaviatura bilan surish
@@ -380,7 +399,7 @@ async def q_menyu(w, b, s):
     # --- 16 va 17: bosh menyu
     v = await w.js("""$q('#botbosh button[title="Botlar va sozlamalar"]').click(); await kut(60); const m = $q('#menyu .km') || $q('.km'); const a = [bandlar()[0], [...m.querySelectorAll('button')].every(b => b.querySelector('.kmi .ik')), [...m.querySelectorAll('button')].find(b => b.textContent.startsWith('Klaviatura')).querySelector('small').textContent, m.querySelector('[aria-checked=true], .tanlangan, .belgi, button .ik + *') !== null];
       window.__yuk = []; const asl = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) { window.__yuk.push(this.getAttribute('href')); return; } return asl.call(this); }; band("Ro'yxatni yuklash (Excel)").click(); await kut(40); a.push(window.__yuk); return a""")
-    belgi("bosh menyu: hamma bandi belgili, tugmasi yozilgan, ro'yxat shu yerdan yuklanadi", isinstance(v, list) and v[0] == ["Sinov boti", "Bot qo'shish", "Statistika", "Ro'yxatni yuklash (Excel)", "Sozlamalar", "Klaviatura tugmalari", "Bu botni olib tashlash", "Ilovani yopish"]
+    belgi("bosh menyu: hamma bandi belgili, tugmasi yozilgan, ro'yxat shu yerdan yuklanadi", isinstance(v, list) and v[0] == ["Sinov boti", "Bot qo'shish", "Statistika", "Ro'yxatni yuklash (Excel)", "Tarixni faylga saqlash…", "Tarix faylini ochish…", "Sozlamalar", "Klaviatura tugmalari", "Bu botni olib tashlash", "Ilovani yopish"]
           and v[1] and v[2] == "F1" and v[4] == ["/api/csv?bot=%d" % BOT], "%s" % v)
 
 
@@ -403,11 +422,20 @@ async def q_rang(w, b, s):
     for q in (False, True):
         await w.mavzu(q)
         for nom, och, yop in HOLAT:
-            v = await w.js("%s; await kut(80); const x = xira(4.5); %s; await kut(80); return x" % (och, yop))
+            v = await w.js("%s; await kut(80); await Promise.all(document.getAnimations().filter(a => a.animationName === 'paydo').map(a => a.finished)); const x = xira(4.5); %s; await kut(80); return x" % (och, yop))
             if not isinstance(v, dict) or v.get("r") or v.get("soni", 0) < (4 if nom == "tartib" else 5):
                 r[nom + (" (qorong'i)" if q else "")] = v
     await w.mavzu(False)
     belgi("menyular, taqvim, sozlamalar, qidiruv va statistikadagi yozuvlar ikkala mavzuda ham o'qiladi", r == {}, "%s" % r)
+    # guruhda yozganlarning ismi har xil rangda (rasmi rangida), ikkala mavzuda ham o'qiladi
+    v = []
+    for q in (False, True):
+        await w.mavzu(q)
+        v.append(await w.js("""const p = $q('.pufak.kir'), d = document.createElement('div'); d.className = 'kimdan'; p.append(d);
+          const r = [0, 1, 2, 3, 4, 5, 6].map(i => { const b = document.createElement('button'); b.className = 'ismt nm' + i; b.textContent = 'Ism'; d.append(b); return b; }).map(b => getComputedStyle(b).color);
+          const f = rang(getComputedStyle(p).backgroundColor), n = r.map(x => { const m = x.match(/color\\(srgb ([\\d.]+) ([\\d.]+) ([\\d.]+)/); return nisbat(m ? [m[1] * 255, m[2] * 255, m[3] * 255] : rang(x), f); }); d.remove(); return [new Set(r).size, Math.min(...n)]"""))
+    await w.mavzu(False)
+    belgi("guruhda yozganlarning ismi yetti xil rangda, ikkala mavzuda ham o'qiladi", all(isinstance(x, list) and x[0] == 7 and x[1] >= 4.5 for x in v), "%s" % v)
     v = []
     for q in (False, True):
         await w.mavzu(q)

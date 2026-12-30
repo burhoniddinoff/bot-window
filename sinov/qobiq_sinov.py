@@ -312,8 +312,8 @@ def asosiy():
     v = js(SOZ)
     v = v if isinstance(v, dict) else {"__": v}
     belgi("sozlamalar oynasi: ilova bo'limlari, versiya, «Ilovadan chiqish»", v.get("chiqish") is True and [x.split(" — ")[0] for x in v.get("bolim") or []] == [
-          "Ko'rinish", "Ilova", "Bildirishnomalar", "Javobsiz suhbatlar", "Kuzatuv so'zlari", "Belgilar zaxirasi", "Ma'lumot", "Yuklangan rasm va fayllar"]
-          and VERSIYA in v.get("versiya", "") and v.get("tugma") == 7 and v.get("yopildi") is True and v.get("radiolar") == 3
+          "Ko'rinish", "Ilova", "Bildirishnomalar", "Javobsiz suhbatlar", "Kuzatuv so'zlari", "Yozishmalar tarixi", "Belgilar zaxirasi", "Ma'lumot", "Yuklangan rasm va fayllar"]
+          and VERSIYA in v.get("versiya", "") and v.get("tugma") == 9 and v.get("yopildi") is True and v.get("radiolar") == 3
           and v.get("obyekt") is False, "%s" % (v.get("bolim") or v,))
     belgi("sozlamalar oynasidan: bildirishnoma rejimi va fonda ishlash saqlanadi", v.get("tanlangan") == 2 and v.get("radio2") == 1
           and (v.get("fonda0"), v.get("fonda1"), v.get("fonda2")) == (True, False, True)
@@ -508,6 +508,7 @@ def nusxada():
     shutil.rmtree(NUSXA, ignore_errors=True)
     shutil.copytree(os.path.dirname(EXE), NUSXA, ignore=shutil.ignore_patterns("__pycache__", "api.txt"))
     for nom, asl_q, yangi_q in (("ilova.py", "sum(b.yub_faol() for b in il.botlar.values())", 'int(os.path.exists(os.path.join(il.data, "yuk")) and 2)'),
+                                ("ilova.py", "sum(len(b._yk_vaz) for b in il.botlar.values())", 'int(os.path.exists(os.path.join(il.data, "olish")) and 3)'),
                                 ("tg.py", '"holat": self.holat, "xato": self.xato,', '"holat": "tayyor", "xato": None,')):
         yol = os.path.join(NUSXA, "kod", nom)
         with open(yol, encoding="utf-8") as f:
@@ -571,7 +572,11 @@ def nusxada():
     soraldi = kut(lambda: "chiqishdan oldin so'raldi: 2" in jurnal(), 8)
     time.sleep(0.5)
     turibdi = q.poll() is None and bool(oynalar(q.pid))
-    os.remove(os.path.join(PAPKA, "yuk"))
+    os.replace(os.path.join(PAPKA, "yuk"), os.path.join(PAPKA, "olish"))       # endi fayl yuklab olinyapti
+    for w in hw:
+        u32.PostMessageW(w, 0x0112, 0xF060, 0)
+    soraldi4 = kut(lambda: "chiqishdan oldin so'raldi: olish 3" in jurnal(), 8)
+    os.remove(os.path.join(PAPKA, "olish"))
     js(UI % "await suhbat(); await yozib(1200); return 1;")
     for w in hw:
         u32.PostMessageW(w, 0x0112, 0xF060, 0)
@@ -600,6 +605,7 @@ def nusxada():
         q.kill()
     shutil.rmtree(NUSXA, ignore_errors=True)
     belgi("fayl yuborilayotganda chiqilsa avval so'raladi, tugagach oddiy chiqadi", bool(tayyor and soraldi) and turibdi and kod == 0, "%s %s kod %s" % (soraldi, turibdi, kod))
+    belgi("fayl yuklab olinayotganda ham chiqishdan oldin so'raladi", soraldi4 is True, "%s" % soraldi4)
     belgi("yuborilmagan ovoz yoki saqlanmagan tahrir bo'lsa ham chiqishdan oldin so'raladi", soraldi2 is True, "%s" % soraldi2)
     belgi("ilova oynasida dumaloq video kameradan yoziladi va oddiy MP4 bo'lib tayyor bo'ladi (sinovda soxta kamera)", dv == ["ftyp", "moov", 384, 384, True, "Tayyor:"], "%s" % dv)
     belgi("tayyor dumaloq video turganda ham chiqishdan oldin so'raladi", soraldi3 is True, "%s" % soraldi3)

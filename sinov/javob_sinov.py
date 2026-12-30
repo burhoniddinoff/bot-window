@@ -354,7 +354,7 @@ async def q_javobsiz(w, b, s):
     v = await w.js("$q('#menyut') ? $q('#menyut').click() : $h('.ikon').find(b => b.title === 'Botlar va sozlamalar').click(); await kut(60); $h('.menyu button, #menyu button').find(b => b.textContent === 'Sozlamalar').click(); "
                    "await kutil(() => sozb().length >= 3); return {b: sozb(), sel: !!$q('#jvogoh'), k: !!sozk('Bot javob bergan'), b2: !!sozk(\"So'z uchrasa\"), kzt: ($q('#kzt') || {}).textContent}")
     belgi("sozlamalarda «Javobsiz suhbatlar» va «Kuzatuv so'zlari» bo'limlari bor (bildirishnomaga oid qismlari faqat ilova oynasida)",
-          isinstance(v, dict) and v["b"] == ["Ko'rinish", "Javobsiz suhbatlar — @sinov_bot", "Kuzatuv so'zlari — @sinov_bot", "Belgilar zaxirasi", "Yuklangan rasm va fayllar"]
+          isinstance(v, dict) and v["b"] == ["Ko'rinish", "Javobsiz suhbatlar — @sinov_bot", "Kuzatuv so'zlari — @sinov_bot", "Yozishmalar tarixi", "Belgilar zaxirasi", "Yuklangan rasm va fayllar"]
           and v["sel"] is False and v["k"] and not v["b2"] and v["kzt"] == "So'z qo'shish…", "%s" % v)
     await w.rasm("javob_sozlama")
     qosh(oxiri + 30, 1, "Savolingizga javob")                       # Dilnoza: odam yozgan (o'qilmagan), keyin bot javob bergan
@@ -432,7 +432,7 @@ async def q_kuzatuv(w, b, s):
     belgi("sozlamalarda so'zlar ko'rinadi va o'zgartiriladi: ro'yxat yangi so'zlarga qarab qayta tuziladi",
           v == {"soz": "narx, Tolov, pul qaytar", "t": "So'zlarni o'zgartirish…", "qiymat": "narx\nTolov\npul qaytar", "soz2": "zarafshon", "q": ["Aziz"], "matn": "zarafshon haqida savol"}, "%s" % v)
     v = await w.js("toza(); $h('#royxat .royxatust button')[0].click(); await kutil(() => $q('.parda textarea')); yoz($q('.parda textarea'), ''); $h('.parda .tugma').find(x => x.textContent === 'Saqlash').click(); "
-                   "await kutil(() => chiplar().includes('Hammasi*')); return {ch: chiplar(), x: xabarcha(), n: qatorlar().length}")
+                   "await kutil(() => chiplar().includes('Hammasi*') && qatorlar().length); return {ch: chiplar(), x: xabarcha(), n: qatorlar().length}")
     belgi("so'zlar o'chirilsa bo'lim yo'qoladi va «Hammasi» ga qaytiladi", isinstance(v, dict) and v["ch"][0] == "Hammasi*" and not any(x.startswith("Kuzatuv") for x in v["ch"]) and v["x"] == "Kuzatuv so'zlari olib tashlandi"
           and v["n"] == len(P), "%s" % v)
 

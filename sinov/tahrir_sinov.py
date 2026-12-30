@@ -71,7 +71,10 @@ class Telegram(F.Telegram):
     async def get_input_entity(self, x):
         return x
 
-    async def download_media(self, m, file=None, thumb=None):
+    async def download_media(self, m, file=None, thumb=None, progress_callback=None):
+        if hasattr(file, "write"):
+            file.write(RASM)
+            return None
         return RASM
 
     async def __call__(self, req):

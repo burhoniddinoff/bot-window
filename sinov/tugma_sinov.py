@@ -590,12 +590,12 @@ async def q_tugma(w, b, s):
     a += [await w.js("const v = $q('.korgich video'); await kutil(() => v.currentTime < .5); return v.currentTime < .5")]
     await w.bos("ArrowLeft")
     a += [await w.js("return " + K)]
-    await w.js("window.__yuk = []; document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('a[download]'); if (l) { e.preventDefault(); __yuk.push(l.download); } }, true)")
+    await w.js("window.__yuk = []; const f = window.fetch; window.fetch = (u, o) => { if (u !== '/api/yukla') return f(u, o); __yuk.push('rasm_' + JSON.parse(o.body).id); return Promise.resolve(new Response('{\"yuk\":[],\"yuk_n\":0}', {headers: {'Content-Type': 'application/json'}})); }")
     await w.bos("Ctrl+KeyS", "Alt+ArrowDown", "Ctrl+KeyK")
     a += [await w.js("return [__yuk.map(x => x.replace(/\\d+/, 'N')).join(), kim(), !!$q('.korgich')]")]
     await w.bos("ArrowRight", "Escape")
     a += [await w.js("return [!!$q('.korgich'), !!$q('#sbosh')]")]
-    belgi("ko'rgich: Space / K to'xtatadi, J / L 10 soniya, ← → keyingisi, Ctrl+S saqlaydi, Esc faqat uni yopadi", a == ["2 / 2,video", a[1], not a[1], True, True, "1 / 2,rasm", ["rasm_N.jpg", "Aziz", True], [False, True]], "%s" % a)
+    belgi("ko'rgich: Space / K to'xtatadi, J / L 10 soniya, ← → keyingisi, Ctrl+S saqlaydi, Esc faqat uni yopadi", a == ["2 / 2,video", a[1], not a[1], True, True, "1 / 2,rasm", ["rasm_N", "Aziz", True], [False, True]], "%s" % a)
 
     # --- tugmalar ro'yxati va oynachalar
     await w.js("$q('#matn').focus()")
@@ -616,7 +616,7 @@ async def q_tugma(w, b, s):
     await w.bos("F1")
     a += [await w.js("return !$q('#tugmalar')")]
     belgi("F1: tugmalar ro'yxati; ochiq turganda orqadagi suhbat o'zgarmaydi; «?» yozilayotganda harf bo'lib qoladi", a == [
-        ["Suhbatlar|Bir nechta xabar|Qidirish|Xabar yozish|Matnni bezash (avval belgilab olinadi)|Rasm yoki video ochiq turganda", True, True, True, "Yopish"], ["Aziz", 1, "Hammasi"], [True, "matn"], ["? ⟦⟧", True], True, [True, True], True], "%s" % a)
+        ["Suhbatlar|Qidirish|Xabar yozish|Bir nechta xabar|Matnni bezash (avval belgilab olinadi)|Rasm yoki video ochiq turganda", True, True, True, "Yopish"], ["Aziz", 1, "Hammasi"], [True, "matn"], ["? ⟦⟧", True], True, [True, True], True], "%s" % a)
     await w.js("await kutil(() => qat('Jasur')); ong(qat('Jasur')); await kut(40); band(\"Jildga qo'shish\").click(); await kut(40); band('Yangi jild…').click(); await kutil(() => $q('.maydon input'))")
     await w.yur("=Sinov", "Enter")
     await w.js("await kutil(() => $h('#bolim button').some(b => b.textContent.startsWith('Sinov'))); ong($h('#bolim button').find(b => b.textContent.startsWith('Sinov'))); await kut(40); band(\"Jildni o'chirish\").click(); await kutil(() => $q('.parda'))")
