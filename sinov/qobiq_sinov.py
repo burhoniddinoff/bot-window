@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """«Bot oynasi.exe» (ilova oynasi) sinovi: sun'iy ma'lumot papkasida, oyna ekrandan tashqarida.
-Ishlatish: python qobiq_sinov.py <bo'sh sinov papkasi> [--toast] [--qism asosiy|nusxada]   (ikki qism bir vaqtda yursa ham bo'ladi)"""
+Ishlatish: python qobiq_sinov.py <bo'sh sinov papkasi> [--toast] [--qism asosiy|nusxada|fayl]   (qismlar bir vaqtda yursa ham bo'ladi)"""
 import asyncio
 import ctypes
 import json
@@ -26,7 +26,7 @@ PY = sys.executable
 ILOVA = os.path.join(_LOYIHA, "ilova.py")
 VERSIYA = re.search(r'^VERSIYA = "(.+?)"', open(ILOVA, encoding="utf-8").read(), re.M)[1]      # manba kodidagi versiya
 BOT = 1000000001
-PORT, CDP = (8965, 9337) if QISM == "nusxada" else (8961, 9333)
+PORT, CDP = {"nusxada": (8965, 9337), "fayl": (8967, 9339)}.get(QISM, (8961, 9333))
 JOY = "-3000,100,1280,840"
 OK = []
 u32 = ctypes.windll.user32
@@ -611,7 +611,144 @@ def nusxada():
     belgi("tayyor dumaloq video turganda ham chiqishdan oldin so'raladi", soraldi3 is True, "%s" % soraldi3)
 
 
-for nom, ish in (("asosiy", asosiy), ("nusxada", nusxada)):
+def fayl():
+    """Tarix fayli bosilganda ilova ochiladi: yopiq, ochiq, fonda turganda; fayl turi Windows'da ilovaga bog'lanadi."""
+    import winreg
+    sys.path.insert(0, _LOYIHA)
+    import tarix
+    # «boshqa kompyuter»: ikkinchi bot va undan olingan tarix fayli
+    chet, uy = PAPKA + "_chet", PAPKA + " «uy» fayllari"
+    for p in (chet, uy):
+        shutil.rmtree(p, ignore_errors=True)
+        os.makedirs(p)
+    subprocess.run([PY, "-X", "utf8", os.path.join(BU, "sinov_baza.py"), chet, "25", "300"], capture_output=True)
+    os.replace(os.path.join(chet, "%d.db" % BOT), os.path.join(chet, "%d.db" % (BOT + 1)))
+    toza = os.path.join(uy, "Uydagi bot tarixi (1) — нусха.bottarix")
+    tarix.saqla(toza, [(BOT + 1, os.path.join(chet, "%d.db" % (BOT + 1)), {"id": BOT + 1, "ism": "Uydagi bot", "username": "uydagi_bot"}, chet)], VERSIYA)
+    boshqa = os.path.join(uy, "rasm.jpg")
+    with open(boshqa, "wb") as f:
+        f.write(b"x")
+
+    def oynacha(ichida, s=25):
+        """Ochilgan oynachaning sarlavhasi, ichidagi botlar va matni (matnida `ichida` bo'lsa)."""
+        def f():
+            v = js("(() => { const p = document.querySelector('.txp'); return p && [p.querySelector('h3').textContent, [...p.querySelectorAll('.txq1 .txi b')].map(e => e.textContent), p.querySelector('.oynai').innerText]; })()")
+            return v if isinstance(v, list) and ichida in v[2] else None
+        return kut(f, s)
+
+    def yana(*a, **k):
+        """Ikkinchi nusxa: fayl bosilgandagidek ochiladi. Qaytaradi: chiqish kodi, necha soniyada."""
+        t0 = time.time()
+        p = subprocess.Popen([EXE, "--sinov", "--data", PAPKA] + list(a), **k)
+        try:
+            return p.wait(12), round(time.time() - t0, 1)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            return None, 12
+
+    def yop_x(q):
+        for hwnd, t in oynalar(q.pid):
+            u32.PostMessageW(hwnd, 0x0112, 0xF060, 0)
+        return kut(lambda: not oynalar(q.pid), 8) is True
+
+    BEKOR = "document.querySelectorAll('.txp').forEach(p => p._yop()); 1"
+    NOM, BOR = os.path.basename(toza), "ta xabari bor: faqat yo'qlari qo'shiladi"      # BOR — fayl ko'rib bo'lingan, ichidagi bot chiqqan
+
+    # 1) ilova yopiq: fayl bosilganda ochiladi va ichidagi bot darrov ko'rinadi
+    q = och(toza)
+    v = oynacha("yangi bot bo'lib qo'shiladi", 45)
+    belgi("ilova yopiq turganda fayl bosilsa: ochiladi va fayl ichidagi bot ko'rinadi", v is not None and v[:2] == ["Tarix faylini ochish", ["Uydagi bot"]] and NOM in v[2], "%s" % (v,))
+    js("[...document.querySelectorAll('.txp button')].find(b => b.textContent === \"Yozishmalarni qo'shish\").click()")
+    v = oynacha("ta xabar qo'shildi")
+    h = js("fetch('/api/holat', {headers: {'X-Bot-Oyna': '1'}}).then(r => r.json()).then(d => d.botlar.map(b => b.id))")
+    belgi("yozishmalar qo'shiladi, faylning asli joyida qoladi", v is not None and h == [BOT, BOT + 1] and os.path.getsize(toza) > 1000 and os.listdir(os.path.join(PAPKA, "vaqtincha")) == [], "%s %s" % (h, (v or [""])[0]))
+    js(BEKOR)
+
+    # 2) ilova ochiq: yangi nusxa ochilmaydi, fayl shu oynada ko'rinadi (nisbiy yo'l ham)
+    k, s = yana(NOM, cwd=uy)
+    v = oynacha(BOR)
+    belgi("ilova ochiq turganda: yangi nusxa ochilmaydi, fayl shu oynada ko'rinadi", k == 0 and s < 5 and v is not None and NOM in v[2], "kod %s, %.1f s; %s" % (k, s, v))
+    k, s = yana(boshqa)
+    v = oynacha("«rasm.jpg» tarix fayli emas")
+    belgi("boshqa turdagi fayl berilsa sababi aytiladi", k == 0 and v is not None, "%s" % (v,))
+    js(BEKOR)
+
+    # 3) fonda: oyna qaytadi; veb-oyna bo'shatilgan bo'lsa ham
+    f1 = yop_x(q)
+    k, _ = yana(toza)
+    v = oynacha(BOR)
+    belgi("fonda turganda fayl bosilsa oyna qaytadi va fayl ko'rinadi", f1 and k == 0 and v is not None and bool(oynalar(q.pid)))
+    js(BEKOR)
+    f1 = yop_x(q)
+    bosh = kut(lambda: not [n for _, n in bolalar(q.pid) if n == "msedgewebview2.exe"], 30)
+    k, _ = yana(toza)
+    v = oynacha(BOR, 40)
+    belgi("veb-oyna xotiradan bo'shatilgan bo'lsa ham", f1 and bosh is True and k == 0 and v is not None and bool(oynalar(q.pid)))
+    js("chrome.webview.postMessage({tur: 'chiqish'})")
+    try:
+        k = q.wait(20)
+    except subprocess.TimeoutExpired:
+        k = None
+        q.kill()
+
+    # 4) ilova hozirgina ochilayotgan payt; shu ishga tushishda fayl turi ham bog'lanadi (sinovda boshqa nom bilan)
+    ILDIZ = r"Software\Classes" + "\\"
+
+    def oqi(yol, nom=""):
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, ILDIZ + yol) as x:
+                return winreg.QueryValueEx(x, nom)[0]
+        except OSError:
+            return None
+
+    def tozala():
+        for y in (r".bottarixsinov\OpenWithProgids", ".bottarixsinov", r"BotOynasi.TarixSinov\shell\open\command", r"BotOynasi.TarixSinov\shell\open", r"BotOynasi.TarixSinov\shell",
+                  r"BotOynasi.TarixSinov\DefaultIcon", "BotOynasi.TarixSinov"):
+            try:
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, ILDIZ + y)
+            except OSError:
+                pass
+
+    tozala()
+    haqiqiy = (oqi(".bottarix"), oqi(r"BotOynasi.Tarix\shell\open\command"))
+    belgi("oddiy sinovda fayl turi bog'lanmaydi", oqi(".bottarixsinov") is None and "bog'landi" not in jurnal())
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, ILDIZ + r"BotOynasi.TarixSinov\shell\open\command") as x:      # ilova avval boshqa papkada turgan
+        winreg.SetValueEx(x, "", 0, winreg.REG_SZ, '"C:\\eski joy\\Bot oynasi.exe" "%1"')
+    q = och("--tur")
+    k, _ = yana(toza)
+    v = oynacha(BOR, 45)
+    belgi("ilova ochilayotgan payt bosilgan fayl ham yo'qolmaydi", k == 0 and v is not None and q.poll() is None)
+    js(BEKOR)
+    kut(lambda: "bog'landi" in jurnal(), 5)
+    v = [oqi(".bottarixsinov"), oqi(r".bottarixsinov\OpenWithProgids", "BotOynasi.TarixSinov"), oqi("BotOynasi.TarixSinov"), oqi(r"BotOynasi.TarixSinov\DefaultIcon"), oqi(r"BotOynasi.TarixSinov\shell\open\command")]
+    belgi("fayl turi Windows'da ilovaga bog'lanadi, eski joyi to'g'rilanadi; haqiqiysiga sinov tegmaydi", v == ["BotOynasi.TarixSinov", "", "Bot oynasi tarix fayli", EXE + ",0", '"%s" --sinov --data "%s" "%%1"' % (EXE, PAPKA)]
+          and (oqi(".bottarix"), oqi(r"BotOynasi.Tarix\shell\open\command")) == haqiqiy, "%s" % v)
+    sinovli = os.path.join(uy, "Windows orqali.bottarixsinov")
+    shutil.copyfile(toza, sinovli)
+    os.startfile(sinovli)                               # Windows'ning o'zi ochadi: papkada ikki marta bosilgandagidek
+    v = oynacha("«Windows orqali.bottarixsinov»")
+    belgi("fayl Windows orqali ochilganda ilovaga yetib keladi", v is not None, "%s" % (v,))
+    js("chrome.webview.postMessage({tur: 'chiqish'})")
+    try:
+        k = q.wait(20)
+    except subprocess.TimeoutExpired:
+        k = None
+        q.kill()
+    q = och("--tur")
+    kut(sahifa_tayyor, 40)
+    time.sleep(1)
+    belgi("keyingi ochilishda qayta yozilmaydi; sahifada xato yo'q", k == 0 and jurnal().count("bog'landi") == 1 and "xato" not in jurnal() and "berilmadi" not in jurnal(), jurnal()[-300:].replace("\n", " | "))
+    js("chrome.webview.postMessage({tur: 'chiqish'})")
+    try:
+        q.wait(20)
+    except subprocess.TimeoutExpired:
+        q.kill()
+    tozala()
+    for p in (chet, uy):
+        shutil.rmtree(p, ignore_errors=True)
+
+
+for nom, ish in (("asosiy", asosiy), ("nusxada", nusxada), ("fayl", fayl)):
     if QISM in (None, nom):
         ish()
 print("NATIJA: %d/%d" % (sum(OK), len(OK)))

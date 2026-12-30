@@ -558,7 +558,7 @@ async def q_media(w, b, s):
           and v["belgi"] == ["1:15", "1:15", "1:15", ""] and v["yoniq"] == "ikon yoniq", "%s" % v)
     belgi("rasmlarning kichik nusxasi faqat ko'rinib turganlariga so'raladi", isinstance(v, dict) and 15 <= v["rasm"] <= 27, "%s ta katak, yozishmaning o'zi bilan %d so'rov" % (v.get("rasm"), n1))
     await w.rasm("media_1_rasm")
-    v = await w.js("""const m = $q('.mich'), e0 = $h('.mk')[3]; m.scrollTop = m.scrollHeight; await kutil(() => $h('.mk').length === 63); m.scrollTop = m.scrollHeight; await kut(900); const r = $h('.mk');
+    v = await w.js("""const m = $q('.mich'), e0 = $h('.mk')[3]; m.scrollTop = m.scrollHeight; await kutil(() => $h('.mk').length === 63); m.scrollTop = m.scrollHeight; await kutil(() => $h('.mk')[62].querySelector('img'), 8000); const r = $h('.mk');
       return [r.length, r[3] === e0, !!r[62].querySelector('img'), $h('.mich .royxatbosh').length]""")
     belgi("pastga surilsa eskirog'i ham yuklanadi, borlari qayta chizilmaydi", v == [63, True, True, 0], "%s" % v)
 

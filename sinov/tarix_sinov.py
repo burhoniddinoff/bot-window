@@ -9,6 +9,7 @@ import datetime
 import json
 import os
 import random
+import shutil
 import sys
 import time
 import zipfile
@@ -393,6 +394,27 @@ async def api_sinovi():
         kod += [(await J("/api/tarix_yukla?hajm=5", data=b"abcde"))[0], (await J("/api/tarix_yukla?hajm=9", data=b"abcde"))[0], (await J("/api/tarix_yukla?hajm=0", data=b"x"))[0]]
         belgi("API: noto'g'ri so'rov va begona fayl rad etiladi, qoldiq fayl qolmaydi", kod == [400] * len(kod) and os.listdir(il._vaqtincha()) == [], "%s" % kod)
 
+        # Windows'da bosilgan fayl: ilova oynasi uning yo'lini beradi
+        jy = joy("bosilgan")
+        asl = os.path.join(jy, "Sinov «boti» tarixi (1).BOTTARIX")
+        with open(asl, "wb") as f:
+            f.write(data)
+        oldin = (os.path.getsize(asl), os.stat(asl).st_mtime_ns)
+        s1, d1 = await J("/api/tarix", {"amal": "yol", "yol": asl})
+        n1 = len(os.listdir(il._vaqtincha()))
+        s2, _ = await J("/api/tarix", {"amal": "och", "kalit": d1["kalit"], "botlar": [BOT]})
+        t = await tugasin()
+        belgi("API: bosilgan faylning yo'li berilsa nusxasi ochiladi, aslining o'ziga tegilmaydi", s1 == s2 == 200 and d1["botlar"][0]["id"] == BOT and d1["hajm"] == len(data) and n1 == 1 and t["hol"] == "tayyor"
+              and t["natija"][0]["xabar"] == 0 and os.listdir(il._vaqtincha()) == [] and (os.path.getsize(asl), os.stat(asl).st_mtime_ns) == oldin and il.tarix_foiz is None, "%s" % t)
+        for nom, ich in (("rasm.jpg", b"x"), ("bosh.bottarix", b""), ("chala.bottarix", data[:len(data) // 2])):
+            with open(os.path.join(jy, nom), "wb") as f:
+                f.write(ich)
+        os.makedirs(os.path.join(jy, "papka.bottarix"), exist_ok=True)
+        x = [await J("/api/tarix", {"amal": "yol", "yol": os.path.join(jy, n)}) for n in ("rasm.jpg", "yoq.bottarix", "bosh.bottarix", "chala.bottarix", "papka.bottarix")] + [await J("/api/tarix", {"amal": "yol"})]
+        belgi("API: bosilgan fayl boshqa turda, yo'q, bo'sh, chala yoki papka bo'lsa sababi aytiladi, qoldiq fayl qolmaydi", [s for s, _ in x] == [400] * 6
+              and all(k in d["xato"] for k, (_, d) in zip(("«rasm.jpg» tarix fayli emas", "«yoq.bottarix» topilmadi", "Fayl bo'sh", "to'liq ko'chirilmagan", "«papka.bottarix»", "tarix fayli emas"), x)) and os.listdir(il._vaqtincha()) == []
+              and il.tarix_foiz is None, "%s" % [d.get("xato") for _, d in x])
+
         # yangi kompyuter: bot yo'q, tokeni ham yo'q
         papka2 = joy("api2")
         il2 = I.Ilova(papka2, True)
@@ -532,6 +554,43 @@ async def sahifa_sinovi():
         belgi("o'sha fayl yana ochilsa hech narsa takrorlanmaydi", isinstance(v, list) and v[0] == "Bu kompyuterda %d ta xabari bor: faqat yo'qlari qo'shiladi" % n1 and v[1].startswith("Yangi xabar yo'q ekan") and [x.oq.execute("SELECT COUNT(*) FROM messages").fetchone()[0] for x in il2.botlar.values()] == [n1, n2], "%s" % v)
         v = await w.js("return {xato: window.__xato, obyekt: document.body.innerText.includes('[object ')}")
         belgi("skript va CSP xatosi yo'q, vaqtinchalik fayl qolmagan", v == {"xato": [], "obyekt": False} and not w.buyruq_xato and os.listdir(il2._vaqtincha()) == [], "%s %s" % (v, w.buyruq_xato))
+
+        # --- ilova oynasi (exe) ichida: tarix faylining o'zi bosilgan, Windows uni ilovaga bergan
+        await w.cdp("Page.addScriptToEvaluateOnNewDocument", source="window.chrome = window.chrome || {}; window.__xab = []; window.chrome.webview = {postMessage: m => window.__xab.push(m), addEventListener: (n, f) => { window.__qobiq = d => f({data: d}); }};")
+        await w.bor()
+        bosilgan = os.path.join(joy("bosilgan"), "2 ta bot tarixi.bottarix")
+        shutil.copyfile(yol, bosilgan)
+        BOS = "__qobiq({tur: 'tarix', yol: %s});" % json.dumps(bosilgan)
+        v = await w.js("""await kutil(() => __xab.some(x => x.tur === 'salom')); $q('[title="Botlar va sozlamalar"]').click(); await kut(50); band('Sozlamalar').click(); await kutil(() => $q('#sozq')); %s await kutil(() => $h('.txq1').length === 2, 8000);
+          const o = $q('.txp'), r = o.querySelector('.oyna').getBoundingClientRect(), a = [txo(), $q('.txp p').textContent, o.contains(document.elementFromPoint(r.left + 40, r.top + 20)), document.activeElement.textContent]; return a""" % BOS)
+        await w.rasm("9_bosilgan")
+        belgi("fayl bosilsa tanlash oynasisiz ichidagi botlar ko'rinadi, ochiq turgan oynaning ustida", isinstance(v, list) and v[0]["s"] == "Tarix faylini ochish" and [x[0] for x in v[0]["b"]] == ["Sinov boti", "Ikkinchi bot"] and v[0]["b"][0][3].startswith("Bu kompyuterda %d ta" % n1)
+              and v[1].startswith("2 ta bot tarixi.bottarix · ") and v[2:] == [True, "Yozishmalarni qo'shish"], "%s" % v)
+        v = await w.js("txt('Bekor qilish').click(); await kut(200); return [!$q('.txp'), !!$q('#sozq'), $q('#sozq').inert]")
+        belgi("yopilsa ostidagi oyna joyida qoladi, vaqtinchalik nusxa o'chadi", v == [True, True, False] and os.listdir(il._vaqtincha()) == [] and os.path.exists(bosilgan), "%s %s" % (v, os.listdir(il._vaqtincha())))
+        asl_n = TX.nusxa
+
+        def sekin_n(manba, yol, foiz):
+            for n in (20, 45, 45, 45):
+                foiz(n)
+                time.sleep(0.45)
+            return asl_n(manba, yol, foiz)
+        TX.nusxa = sekin_n
+        v = await w.js("$q('#sozq')._yop(); " + BOS + " await kutil(() => txk() && txk().includes('45%'), 4000); const a = [txk(), txo().t]; await kutil(() => $h('.txq1').length === 2, 8000); a.push(txo().b.length); txt('Bekor qilish').click(); return a")
+        TX.nusxa = asl_n
+        belgi("katta fayl (masalan fleshkadan) o'qilayotganda foizi yurib turadi", v == ["45% | Fayl ko'rib chiqilyapti | 2 ta bot tarixi.bottarix", ["Yopish"], 2], "%s" % v)
+        os.replace(bosilgan, bosilgan + "x")
+        v = [await w.js(BOS + " await kutil(() => txk() && txk().includes('topilmadi')); return [txk(), txo().t]")]
+        os.replace(bosilgan + "x", bosilgan)
+        v += [await w.js("txt('Qaytadan').click(); await kutil(() => $h('.txq1').length === 2, 8000); txt(\"Yozishmalarni qo'shish\").click(); await kutil(() => txo() && txo().s === 'Tarix ochildi', 15000); const a = [txk()]; $h('.txp .oynat button').pop().click(); await kut(50); return [...a, !$q('.txp')]")]
+        belgi("fayl topilmasa aytiladi, «Qaytadan» o'sha faylni yana ochadi va yozishmalar qo'shiladi", isinstance(v[0], list) and "«2 ta bot tarixi.bottarix» topilmadi" in v[0][0] and v[0][1] == ["Yopish", "Qaytadan"] and isinstance(v[1], list)
+              and v[1][0].startswith("Yangi xabar yo'q ekan") and v[1][1] is True and os.path.exists(bosilgan) and os.listdir(il._vaqtincha()) == [], "%s" % v)
+        TX.saqla = sekin
+        v = await w.js("""$q('[title="Botlar va sozlamalar"]').click(); await kut(50); band('Tarixni faylga saqlash…').click(); await kutil(() => txt('Saqlash') && !txt('Saqlash').disabled); txt('Saqlash').click(); await kutil(() => txk() && txk().includes('37%%')); %s await kut(300); const a = [xm(), txk()]; txt('Bekor qilish').click(); await kutil(() => !$q('.txp')); return a""" % BOS)
+        TX.saqla = asl
+        belgi("boshqa tarix fayli bilan ishlanayotgan bo'lsa u to'xtamaydi, keyinroq ochish kerakligi aytiladi", isinstance(v, list) and v[0] == "Hozir boshqa tarix fayli bilan ishlanyapti. U tugagach, «2 ta bot tarixi.bottarix» ni yana oching." and "37%" in v[1], "%s" % v)
+        v = await w.js("return {xato: window.__xato, obyekt: document.body.innerText.includes('[object ')}")
+        belgi("ilova oynasida ham skript va CSP xatosi yo'q", v == {"xato": [], "obyekt": False} and not w.buyruq_xato, "%s %s" % (v, w.buyruq_xato))
     finally:
         await w.yop()
     for x, y in ((il, r), (il2, r2)):
